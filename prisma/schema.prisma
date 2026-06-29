@@ -1,0 +1,159 @@
+// PsyConnect — demo MVP data model.
+//
+// SQLite is used for a zero-config demo. SQLite does not support native enums
+// or scalar list (String[]) columns, so:
+//   * role / status fields are plain strings validated by TS constants
+//     (see src/lib/constants.ts)
+//   * multi-value fields (specialties, languages) are stored as JSON strings
+//     and (de)serialized with helpers in src/lib/serializers.ts
+//
+// To move to PostgreSQL: change `provider` to "postgresql", switch the
+// string fields to real enums and `String[]` columns, then run a migration.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  // "PATIENT" | "PSYCHOLOGIST"
+  role         String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  patient      Patient?
+  psychologist Psychologist?
+}
+
+model Patient {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  avatarUrl String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  questionnaires Questionnaire[]
+  bookings       Booking[]
+  reviews        Review[]
+}
+
+model Psychologist {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoUrl        String?
+  title           String? // e.g. "კლინიკური ფსიქოლოგი"
+  shortIntro      String // one line shown on cards
+  about           String // long "about me"
+  education       String?
+  // JSON string arrays — see serializers.ts
+  specialties     String   @default("[]")
+  languages       String   @default("[]")
+  // "MALE" | "FEMALE"
+  gender          String
+  yearsExperience Int      @default(0)
+  sessionPrice    Int      @default(0) // GEL
+  rating          Float    @default(0) // dummy demo rating
+  reviewsCount    Int      @default(0)
+  onlineOnly      Boolean  @default(true)
+  isProfileComplete Boolean @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  availabilities Availability[]
+  bookings       Booking[]
+  reviews        Review[]
+}
+
+model Availability {
+  id             String       @id @default(cuid())
+  psychologistId String
+  psychologist   Psychologist @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  // 0 = Sunday ... 6 = Saturday (JS getDay convention)
+  dayOfWeek      Int
+  startTime      String // "09:00"
+  endTime        String // "17:00"
+
+  @@unique([psychologistId, dayOfWeek])
+}
+
+model Questionnaire {
+  id               String   @id @default(cuid())
+  patientId        String
+  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  // structured fields used directly by the matching engine
+  struggles        String   @default("[]") // JSON string array of specialty keys
+  frequency        String // "RARELY" | "SOMETIMES" | "OFTEN" | "EVERYDAY"
+  preferredGender  String // "MALE" | "FEMALE" | "ANY"
+  preferredLanguage String // language key
+  ageGroup         String // age-group key
+  attendedBefore   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  answers QuestionnaireAnswer[]
+}
+
+// Normalized record of each answer, kept for auditing / extensibility.
+model QuestionnaireAnswer {
+  id              String        @id @default(cuid())
+  questionnaireId String
+  questionnaire   Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  questionKey     String
+  value           String // JSON-encoded value (string / array / boolean)
+}
+
+model Booking {
+  id             String       @id @default(cuid())
+  patientId      String
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  psychologistId String
+  psychologist   Psychologist @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  // Date of the appointment (start of day) + a "HH:mm" slot.
+  date           DateTime
+  startTime      String
+  endTime        String
+  // "PENDING" | "CONFIRMED" | "COMPLETED" | "CANCELLED"
+  status         String       @default("PENDING")
+  notes          String?
+  roomName       String       @unique
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  videoSession VideoSession?
+  review       Review?
+
+  @@index([psychologistId, date])
+  @@index([patientId, date])
+}
+
+model Review {
+  id             String       @id @default(cuid())
+  bookingId      String       @unique
+  booking        Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  patientId      String
+  patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  psychologistId String
+  psychologist   Psychologist @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
+  rating         Int
+  comment        String?
+  createdAt      DateTime     @default(now())
+}
+
+model VideoSession {
+  id        String    @id @default(cuid())
+  bookingId String    @unique
+  booking   Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  roomName  String
+  provider  String    @default("jitsi")
+  startedAt DateTime?
+  endedAt   DateTime?
+}

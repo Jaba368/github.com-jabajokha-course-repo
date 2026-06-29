@@ -1,0 +1,111 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Calming, trust-inspiring palette: soft white, light blue, healing green */
+    --font-sans: "Noto Sans Georgian", "Inter", system-ui, -apple-system,
+      sans-serif;
+
+    --background: 200 33% 99%;
+    --foreground: 200 18% 18%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 200 18% 18%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 200 18% 18%;
+
+    /* Healing teal-green */
+    --primary: 168 54% 42%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Soft light blue */
+    --secondary: 200 60% 95%;
+    --secondary-foreground: 200 40% 28%;
+
+    --muted: 200 25% 96%;
+    --muted-foreground: 200 12% 46%;
+
+    --accent: 168 50% 94%;
+    --accent-foreground: 168 50% 28%;
+
+    --destructive: 0 72% 56%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 200 22% 90%;
+    --input: 200 22% 90%;
+    --ring: 168 54% 42%;
+
+    --radius: 1rem;
+  }
+
+  .dark {
+    --background: 200 24% 9%;
+    --foreground: 200 16% 92%;
+
+    --card: 200 22% 12%;
+    --card-foreground: 200 16% 92%;
+
+    --popover: 200 22% 12%;
+    --popover-foreground: 200 16% 92%;
+
+    --primary: 168 52% 48%;
+    --primary-foreground: 200 24% 8%;
+
+    --secondary: 200 20% 18%;
+    --secondary-foreground: 200 16% 88%;
+
+    --muted: 200 18% 18%;
+    --muted-foreground: 200 12% 62%;
+
+    --accent: 168 30% 20%;
+    --accent-foreground: 168 50% 80%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 200 16% 22%;
+    --input: 200 16% 22%;
+    --ring: 168 52% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "case" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Subtle calming background gradient for marketing / auth surfaces */
+.bg-calm {
+  background-image: radial-gradient(
+      60rem 60rem at 110% -10%,
+      hsl(168 60% 92% / 0.7),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 50rem at -10% 10%,
+      hsl(200 70% 92% / 0.8),
+      transparent 55%
+    );
+}
+
+.dark .bg-calm {
+  background-image: radial-gradient(
+      60rem 60rem at 110% -10%,
+      hsl(168 40% 16% / 0.6),
+      transparent 60%
+    ),
+    radial-gradient(
+      50rem 50rem at -10% 10%,
+      hsl(200 40% 16% / 0.7),
+      transparent 55%
+    );
+}
