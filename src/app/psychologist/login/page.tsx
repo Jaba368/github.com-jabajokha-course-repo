@@ -22,7 +22,7 @@ export default function PsychologistLoginPage() {
       <LoginForm
         role="PSYCHOLOGIST"
         redirectTo="/psychologist/dashboard"
-        demoEmail="mariam@demo.ge"
+        demoEmail="doctor@demo.com"
       />
     </AuthShell>
   );

@@ -225,6 +225,25 @@ const PSYCHOLOGISTS: PsychSeed[] = [
     reviewsCount: 142,
     schedule: WEEKDAYS_9_18,
   },
+  {
+    // Easy-to-type example psychologist account: doctor@demo.com / demo1234
+    email: "doctor@demo.com",
+    name: "ნატალია ღვინიაშვილი",
+    title: "კლინიკური ფსიქოლოგი",
+    gender: "FEMALE",
+    photoUrl: "https://i.pravatar.cc/400?img=41",
+    shortIntro: "მოგესალმებით — ვეხმარები შფოთვის, სტრესისა და ურთიერთობების საკითხებში.",
+    about:
+      "ეს არის სადემონსტრაციო ფსიქოლოგის ანგარიში. ვმუშაობ მოზრდილებთან შფოთვის, სტრესის, თვითშეფასებისა და ურთიერთობების საკითხებზე. ჩემი მიდგომა თბილი, არაგამკიცხავი და კონფიდენციალურია.",
+    education: "თბილისის სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
+    specialties: ["anxiety", "stress", "relationship", "selfEsteem"],
+    languages: ["ka", "en"],
+    yearsExperience: 9,
+    sessionPrice: 90,
+    rating: 4.8,
+    reviewsCount: 76,
+    schedule: WEEKDAYS_9_18,
+  },
 ];
 
 async function main() {
@@ -251,6 +270,44 @@ async function main() {
       passwordHash,
       role: "PATIENT",
       patient: { create: { avatarUrl: "https://i.pravatar.cc/200?img=24" } },
+    },
+    include: { patient: true },
+  });
+
+  // Easy-to-type example patient account: patient@demo.com / demo1234
+  // Ships with a completed questionnaire so recommendations look personalized.
+  const exampleStruggles = ["anxiety", "stress", "selfEsteem"];
+  const examplePatient = await prisma.user.create({
+    data: {
+      email: "patient@demo.com",
+      name: "დემო მომხმარებელი",
+      passwordHash,
+      role: "PATIENT",
+      patient: {
+        create: {
+          avatarUrl: "https://i.pravatar.cc/200?img=15",
+          questionnaires: {
+            create: {
+              struggles: serialize(exampleStruggles),
+              frequency: "OFTEN",
+              preferredGender: "ANY",
+              preferredLanguage: "ka",
+              ageGroup: "adult",
+              attendedBefore: false,
+              answers: {
+                create: [
+                  { questionKey: "struggles", value: JSON.stringify(exampleStruggles) },
+                  { questionKey: "frequency", value: JSON.stringify("OFTEN") },
+                  { questionKey: "preferredGender", value: JSON.stringify("ANY") },
+                  { questionKey: "preferredLanguage", value: JSON.stringify("ka") },
+                  { questionKey: "ageGroup", value: JSON.stringify("adult") },
+                  { questionKey: "attendedBefore", value: JSON.stringify(false) },
+                ],
+              },
+            },
+          },
+        },
+      },
     },
     include: { patient: true },
   });
@@ -295,28 +352,39 @@ async function main() {
     createdPsychs.push(user.psychologist!);
   }
 
-  // A sample upcoming booking for the demo patient.
+  // A couple of sample upcoming bookings so dashboards aren't empty.
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 2);
   tomorrow.setHours(0, 0, 0, 0);
-  const room = `psyconnect-demo-${Date.now().toString(36)}`;
-  await prisma.booking.create({
-    data: {
-      patientId: patientUser.patient!.id,
-      psychologistId: createdPsychs[0].id,
-      date: tomorrow,
-      startTime: "11:00",
-      endTime: "11:50",
-      status: "CONFIRMED",
-      roomName: room,
-      videoSession: { create: { roomName: room, provider: "jitsi" } },
-    },
-  });
+
+  const sampleBookings = [
+    { patientId: patientUser.patient!.id, psychId: createdPsychs[0].id, time: "11:00" },
+    { patientId: examplePatient.patient!.id, psychId: createdPsychs[0].id, time: "12:00" },
+  ];
+
+  for (const [i, b] of sampleBookings.entries()) {
+    const room = `psyconnect-demo-${Date.now().toString(36)}-${i}`;
+    await prisma.booking.create({
+      data: {
+        patientId: b.patientId,
+        psychologistId: b.psychId,
+        date: tomorrow,
+        startTime: b.time,
+        endTime: `${b.time.split(":")[0]}:50`,
+        status: "CONFIRMED",
+        roomName: room,
+        videoSession: { create: { roomName: room, provider: "jitsi" } },
+      },
+    });
+  }
 
   console.log(
-    `✅ Seeded: 1 patient, ${createdPsychs.length} psychologists, 1 sample booking.`,
+    `✅ Seeded: 2 patients, ${createdPsychs.length} psychologists, ${sampleBookings.length} sample bookings.`,
   );
   console.log(`   Demo password for all accounts: ${DEMO_PASSWORD}`);
+  console.log(`   Example logins:`);
+  console.log(`     patient  → patient@demo.com / ${DEMO_PASSWORD}`);
+  console.log(`     doctor   → doctor@demo.com  / ${DEMO_PASSWORD}`);
 }
 
 main()

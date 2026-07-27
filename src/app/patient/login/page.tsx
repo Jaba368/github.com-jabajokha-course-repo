@@ -19,7 +19,7 @@ export default function PatientLoginPage() {
       <LoginForm
         role="PATIENT"
         redirectTo="/patient/dashboard"
-        demoEmail="nino.patient@demo.ge"
+        demoEmail="patient@demo.com"
       />
     </AuthShell>
   );

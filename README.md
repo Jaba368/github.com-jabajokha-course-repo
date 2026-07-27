@@ -85,8 +85,8 @@ npm run dev
 
 | როლი | ელ. ფოსტა |
 | --- | --- |
-| 👤 პაციენტი | `nino.patient@demo.ge` |
-| 🧠 ფსიქოლოგი | `mariam@demo.ge` (ან `giorgi@demo.ge`, `ana@demo.ge` …) |
+| 👤 პაციენტი | **`patient@demo.com`** (ან `nino.patient@demo.ge`) |
+| 🧠 ფსიქოლოგი | **`doctor@demo.com`** (ან `mariam@demo.ge`, `giorgi@demo.ge` …) |
 
 ლენდინგ გვერდიდან აირჩიეთ „ვეძებ ფსიქოლოგს" ან „მე ვარ ფსიქოლოგი".
 Login გვერდზე ღილაკი „დემო მონაცემების შევსება" ავტომატურად ავსებს ველებს.
