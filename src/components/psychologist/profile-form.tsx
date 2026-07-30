@@ -11,7 +11,7 @@ import {
   type PsychologistProfileInput,
 } from "@/lib/validations";
 import { updatePsychologistProfile } from "@/lib/actions/psychologist-actions";
-import { GENDERS, LANGUAGES, SPECIALTIES } from "@/lib/constants";
+import { APPROACHES, GENDERS, LANGUAGES, SESSION_MODES, SPECIALTIES } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,10 +48,7 @@ export function ProfileForm({
     setPending(true);
     const res = await updatePsychologistProfile(values);
     setPending(false);
-    if (!res.ok) {
-      toast.error(res.error);
-      return;
-    }
+    if (!res.ok) return toast.error(res.error);
     toast.success("პროფილი შენახულია");
     router.refresh();
   }
@@ -62,28 +59,18 @@ export function ProfileForm({
       <div className="flex items-center gap-4">
         <Avatar className="h-20 w-20 border">
           {photoUrl ? <AvatarImage src={photoUrl} alt={name} /> : null}
-          <AvatarFallback className="text-2xl">
-            {name.charAt(0)}
-          </AvatarFallback>
+          <AvatarFallback className="text-2xl">{name.charAt(0)}</AvatarFallback>
         </Avatar>
         <div className="flex-1 space-y-1.5">
           <Label htmlFor="photoUrl">პროფილის ფოტო (ბმული)</Label>
-          <Input
-            id="photoUrl"
-            placeholder="https://..."
-            {...register("photoUrl")}
-          />
+          <Input id="photoUrl" placeholder="https://..." {...register("photoUrl")} />
         </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="title">პოზიცია</Label>
-          <Input
-            id="title"
-            placeholder="მაგ. კლინიკური ფსიქოლოგი"
-            {...register("title")}
-          />
+          <Input id="title" placeholder="მაგ. კლინიკური ფსიქოლოგი" {...register("title")} />
         </div>
         <div className="space-y-1.5">
           <Label>სქესი</Label>
@@ -91,152 +78,95 @@ export function ProfileForm({
             control={control}
             name="gender"
             render={({ field }) => (
-              <div className="flex gap-2">
-                {GENDERS.map((g) => (
-                  <button
-                    type="button"
-                    key={g.key}
-                    onClick={() => field.onChange(g.key)}
-                    className={cn(
-                      "flex-1 rounded-xl border py-2.5 text-sm font-medium transition-all",
-                      field.value === g.key
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "border-border hover:border-primary/40",
-                    )}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
+              <ChoiceButtons value={field.value} onChange={field.onChange} options={GENDERS} />
             )}
           />
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="shortIntro">მოკლე აღწერა (ჩანს ბარათზე)</Label>
-        <Input
-          id="shortIntro"
-          placeholder="ერთი წინადადება თქვენ შესახებ"
-          {...register("shortIntro")}
+        <Label>სესიის ფორმატი</Label>
+        <Controller
+          control={control}
+          name="sessionMode"
+          render={({ field }) => (
+            <ChoiceButtons value={field.value} onChange={field.onChange} options={SESSION_MODES} />
+          )}
         />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="shortIntro">მოკლე აღწერა (ჩანს ბარათზე)</Label>
+        <Input id="shortIntro" placeholder="ერთი წინადადება თქვენ შესახებ" {...register("shortIntro")} />
         <FieldError message={errors.shortIntro?.message} />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="about">ჩემ შესახებ</Label>
-        <Textarea
-          id="about"
-          rows={5}
-          placeholder="მოგვიყევით თქვენი მიდგომისა და გამოცდილების შესახებ"
-          {...register("about")}
-        />
+        <Textarea id="about" rows={4} placeholder="მოგვიყევით თქვენი გამოცდილების შესახებ" {...register("about")} />
         <FieldError message={errors.about?.message} />
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="education">განათლება</Label>
-        <Input
-          id="education"
-          placeholder="უნივერსიტეტი, ხარისხი"
-          {...register("education")}
-        />
-      </div>
-
-      {/* Specialties */}
-      <div className="space-y-2">
-        <Label>სპეციალიზაცია</Label>
-        <Controller
-          control={control}
-          name="specialties"
-          render={({ field }) => (
-            <div className="flex flex-wrap gap-2">
-              {SPECIALTIES.map((s) => {
-                const active = field.value?.includes(s.key);
-                return (
-                  <button
-                    type="button"
-                    key={s.key}
-                    onClick={() =>
-                      field.onChange(
-                        active
-                          ? field.value.filter((v) => v !== s.key)
-                          : [...(field.value ?? []), s.key],
-                      )
-                    }
-                    className={cn(
-                      "rounded-full border px-3.5 py-1.5 text-sm transition-all",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border hover:border-primary/40",
-                    )}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        />
-        <FieldError message={errors.specialties?.message} />
-      </div>
-
-      {/* Languages */}
-      <div className="space-y-2">
-        <Label>ენები</Label>
-        <Controller
-          control={control}
-          name="languages"
-          render={({ field }) => (
-            <div className="flex flex-wrap gap-2">
-              {LANGUAGES.map((l) => {
-                const active = field.value?.includes(l.key);
-                return (
-                  <button
-                    type="button"
-                    key={l.key}
-                    onClick={() =>
-                      field.onChange(
-                        active
-                          ? field.value.filter((v) => v !== l.key)
-                          : [...(field.value ?? []), l.key],
-                      )
-                    }
-                    className={cn(
-                      "rounded-full border px-3.5 py-1.5 text-sm transition-all",
-                      active
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border hover:border-primary/40",
-                    )}
-                  >
-                    {l.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        />
-        <FieldError message={errors.languages?.message} />
+        <Label htmlFor="myApproach">ჩემი მიდგომა</Label>
+        <Textarea id="myApproach" rows={3} placeholder="როგორ მუშაობთ პაციენტებთან" {...register("myApproach")} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
+          <Label htmlFor="whoIWorkWith">ვისთან ვმუშაობ</Label>
+          <Textarea id="whoIWorkWith" rows={3} placeholder="ვისთვისაა თქვენი სესიები" {...register("whoIWorkWith")} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="howSessions">როგორ ტარდება სესიები</Label>
+          <Textarea id="howSessions" rows={3} placeholder="სესიის ფორმატი და მიმდინარეობა" {...register("howSessions")} />
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="education">განათლება</Label>
+        <Input id="education" placeholder="უნივერსიტეტი, ხარისხი" {...register("education")} />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="introVideoUrl">გასაცნობი ვიდეოს ბმული (არასავალდებულო)</Label>
+        <Input id="introVideoUrl" placeholder="https://..." {...register("introVideoUrl")} />
+      </div>
+
+      {/* Specialties */}
+      <ChipMultiField
+        control={control}
+        name="specialties"
+        label="სპეციალიზაცია"
+        options={SPECIALTIES}
+        error={errors.specialties?.message}
+      />
+
+      {/* Approaches */}
+      <ChipMultiField
+        control={control}
+        name="approaches"
+        label="თერაპიის მიდგომები"
+        options={APPROACHES.map((a) => ({ key: a.key, label: a.label.split(" (")[0] }))}
+      />
+
+      {/* Languages */}
+      <ChipMultiField
+        control={control}
+        name="languages"
+        label="ენები"
+        options={LANGUAGES}
+        error={errors.languages?.message}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
           <Label htmlFor="yearsExperience">გამოცდილება (წელი)</Label>
-          <Input
-            id="yearsExperience"
-            type="number"
-            min={0}
-            {...register("yearsExperience")}
-          />
+          <Input id="yearsExperience" type="number" min={0} {...register("yearsExperience")} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="sessionPrice">სესიის ფასი (₾)</Label>
-          <Input
-            id="sessionPrice"
-            type="number"
-            min={0}
-            {...register("sessionPrice")}
-          />
+          <Input id="sessionPrice" type="number" min={0} {...register("sessionPrice")} />
         </div>
       </div>
 
@@ -245,5 +175,88 @@ export function ProfileForm({
         პროფილის შენახვა
       </Button>
     </form>
+  );
+}
+
+function ChoiceButtons({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: readonly { key: string; label: string }[];
+}) {
+  return (
+    <div className="flex gap-2">
+      {options.map((o) => (
+        <button
+          type="button"
+          key={o.key}
+          onClick={() => onChange(o.key)}
+          className={cn(
+            "flex-1 rounded-xl border py-2.5 text-sm font-medium transition-all",
+            value === o.key
+              ? "border-primary bg-primary/10 text-primary"
+              : "border-border hover:border-primary/40",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ChipMultiField({
+  control,
+  name,
+  label,
+  options,
+  error,
+}: {
+  control: ReturnType<typeof useForm<ProfileFormValues>>["control"];
+  name: "specialties" | "languages" | "approaches";
+  label: string;
+  options: readonly { key: string; label: string }[];
+  error?: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <Controller
+        control={control}
+        name={name}
+        render={({ field }) => (
+          <div className="flex flex-wrap gap-2">
+            {options.map((o) => {
+              const active = field.value?.includes(o.key);
+              return (
+                <button
+                  type="button"
+                  key={o.key}
+                  onClick={() =>
+                    field.onChange(
+                      active
+                        ? field.value.filter((v: string) => v !== o.key)
+                        : [...(field.value ?? []), o.key],
+                    )
+                  }
+                  className={cn(
+                    "rounded-full border px-3.5 py-1.5 text-sm transition-all",
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border hover:border-primary/40",
+                  )}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      />
+      <FieldError message={error} />
+    </div>
   );
 }

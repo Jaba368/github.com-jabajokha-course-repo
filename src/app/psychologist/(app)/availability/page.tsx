@@ -5,11 +5,14 @@ import { AvailabilityForm } from "@/components/psychologist/availability-form";
 
 export default async function AvailabilityPage() {
   const { psychologist } = await requirePsychologist();
-  const availabilities = await prisma.availability.findMany({
-    where: { psychologistId: psychologist.id },
-  });
+  const [availabilities, fresh] = await Promise.all([
+    prisma.availability.findMany({ where: { psychologistId: psychologist.id } }),
+    prisma.psychologist.findUnique({
+      where: { id: psychologist.id },
+      select: { sessionLength: true },
+    }),
+  ]);
 
-  // Build a full week of day states, prefilling from saved availability.
   const initial = WEEKDAYS.map((w) => {
     const existing = availabilities.find((a) => a.dayOfWeek === w.value);
     return {
@@ -17,6 +20,8 @@ export default async function AvailabilityPage() {
       enabled: Boolean(existing),
       startTime: existing?.startTime ?? "10:00",
       endTime: existing?.endTime ?? "18:00",
+      breakStart: existing?.breakStart ?? "",
+      breakEnd: existing?.breakEnd ?? "",
     };
   });
 
@@ -27,11 +32,12 @@ export default async function AvailabilityPage() {
           ხელმისაწვდომობა
         </h1>
         <p className="mt-1 text-muted-foreground">
-          აირჩიეთ სამუშაო დღეები და საათები — სლოტები ავტომატურად შეიქმნება
+          აირჩიეთ სამუშაო დღეები, საათები და შესვენება — სლოტები ავტომატურად
+          შეიქმნება
         </p>
       </div>
 
-      <AvailabilityForm initial={initial} />
+      <AvailabilityForm initial={initial} initialLength={fresh?.sessionLength ?? 50} />
     </div>
   );
 }

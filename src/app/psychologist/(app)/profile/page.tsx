@@ -19,6 +19,7 @@ export default async function PsychologistProfilePage() {
 
   const specialties = parseStringArray(fresh.specialties);
   const languages = parseStringArray(fresh.languages);
+  const approaches = parseStringArray(fresh.approaches);
 
   // Profile completion progress (nice-to-have).
   const checks = [
@@ -26,8 +27,10 @@ export default async function PsychologistProfilePage() {
     Boolean(fresh.title),
     Boolean(fresh.shortIntro),
     Boolean(fresh.about),
+    Boolean(fresh.myApproach),
     Boolean(fresh.education),
     specialties.length > 0,
+    approaches.length > 0,
     languages.length > 0,
     fresh.yearsExperience > 0,
     fresh.sessionPrice > 0,
@@ -76,11 +79,17 @@ export default async function PsychologistProfilePage() {
               title: fresh.title ?? "",
               shortIntro: fresh.shortIntro ?? "",
               about: fresh.about ?? "",
+              myApproach: fresh.myApproach ?? "",
+              whoIWorkWith: fresh.whoIWorkWith ?? "",
+              howSessions: fresh.howSessions ?? "",
+              introVideoUrl: fresh.introVideoUrl ?? "",
               education: fresh.education ?? "",
               photoUrl: fresh.photoUrl ?? "",
               gender: (fresh.gender as "MALE" | "FEMALE") ?? "FEMALE",
+              sessionMode: (fresh.sessionMode as "ONLINE" | "OFFLINE" | "BOTH") ?? "ONLINE",
               specialties,
               languages,
+              approaches,
               yearsExperience: fresh.yearsExperience,
               sessionPrice: fresh.sessionPrice,
             }}

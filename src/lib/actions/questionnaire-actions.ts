@@ -10,44 +10,45 @@ export async function saveQuestionnaire(values: unknown) {
   const { patient } = await requirePatient();
   const parsed = questionnaireSchema.safeParse(values);
   if (!parsed.success) {
-    return { ok: false as const, error: "შეავსეთ ყველა კითხვა" };
+    return { ok: false as const, error: "შეავსეთ ყველა ველი" };
   }
 
-  const data = parsed.data;
+  const d = parsed.data;
 
   await prisma.questionnaire.create({
     data: {
       patientId: patient.id,
-      struggles: serializeStringArray(data.struggles),
-      frequency: data.frequency,
-      preferredGender: data.preferredGender,
-      preferredLanguage: data.preferredLanguage,
-      ageGroup: data.ageGroup,
-      attendedBefore: data.attendedBefore,
-      // Keep a normalized copy of every answer for auditing / extensibility.
+      struggles: serializeStringArray(d.struggles),
+      severity: d.severity,
+      goals: serializeStringArray(d.goals),
+      preferredGender: d.preferredGender,
+      preferredLanguage: d.preferredLanguage,
+      sessionMode: d.sessionMode,
+      budget: d.budget,
+      preferredTime: d.preferredTime,
+      ageGroup: d.ageGroup,
+      attendedBefore: d.attendedBefore,
+      wellbeing: JSON.stringify(d.wellbeing),
+      // Normalized copy of every answer for auditing / extensibility.
       answers: {
         create: [
-          { questionKey: "struggles", value: JSON.stringify(data.struggles) },
-          { questionKey: "frequency", value: JSON.stringify(data.frequency) },
-          {
-            questionKey: "preferredGender",
-            value: JSON.stringify(data.preferredGender),
-          },
-          {
-            questionKey: "preferredLanguage",
-            value: JSON.stringify(data.preferredLanguage),
-          },
-          { questionKey: "ageGroup", value: JSON.stringify(data.ageGroup) },
-          {
-            questionKey: "attendedBefore",
-            value: JSON.stringify(data.attendedBefore),
-          },
+          { questionKey: "struggles", value: JSON.stringify(d.struggles) },
+          { questionKey: "severity", value: JSON.stringify(d.severity) },
+          { questionKey: "goals", value: JSON.stringify(d.goals) },
+          { questionKey: "preferredGender", value: JSON.stringify(d.preferredGender) },
+          { questionKey: "preferredLanguage", value: JSON.stringify(d.preferredLanguage) },
+          { questionKey: "sessionMode", value: JSON.stringify(d.sessionMode) },
+          { questionKey: "budget", value: JSON.stringify(d.budget) },
+          { questionKey: "preferredTime", value: JSON.stringify(d.preferredTime) },
+          { questionKey: "ageGroup", value: JSON.stringify(d.ageGroup) },
+          { questionKey: "attendedBefore", value: JSON.stringify(d.attendedBefore) },
+          { questionKey: "wellbeing", value: JSON.stringify(d.wellbeing) },
         ],
       },
     },
   });
 
   revalidatePath("/patient/psychologists");
-  revalidatePath("/patient/dashboard");
+  revalidatePath("/patient/home");
   return { ok: true as const };
 }

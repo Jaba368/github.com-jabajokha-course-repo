@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookingStatusBadge } from "@/components/booking-status-badge";
 import { ReviewDialog } from "@/components/patient/review-dialog";
+import { ReflectionDialog } from "@/components/patient/reflection-dialog";
 
 export type PatientBooking = {
   id: string;
@@ -26,6 +27,8 @@ export type PatientBooking = {
   canCancel: boolean;
   canReview: boolean;
   hasReview: boolean;
+  canReflect: boolean;
+  hasReflection: boolean;
 };
 
 export function PatientBookingCard({ booking }: { booking: PatientBooking }) {
@@ -77,6 +80,7 @@ export function PatientBookingCard({ booking }: { booking: PatientBooking }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {booking.canReflect && <ReflectionDialog bookingId={booking.id} />}
           {booking.canReview && !booking.hasReview && (
             <ReviewDialog
               bookingId={booking.id}

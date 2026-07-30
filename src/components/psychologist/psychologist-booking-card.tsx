@@ -23,6 +23,7 @@ export type PsychologistBooking = {
   notes: string | null;
   canJoin: boolean;
   isUpcoming: boolean;
+  isToday: boolean;
 };
 
 export function PsychologistBookingCard({

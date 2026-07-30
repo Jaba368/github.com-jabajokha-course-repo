@@ -6,13 +6,20 @@ import {
   CalendarClock,
   GraduationCap,
   Globe,
+  HeartHandshake,
   Lock,
+  MessagesSquare,
+  PlayCircle,
+  Sparkles,
+  Users,
   Video,
 } from "lucide-react";
 import { getPsychologistDetail } from "@/lib/data/psychologists";
 import {
+  APPROACH_LABELS,
   GENDER_LABELS,
   LANGUAGE_LABELS,
+  SESSION_MODE_LABELS,
   SPECIALTY_LABELS,
   WEEKDAYS,
 } from "@/lib/constants";
@@ -37,7 +44,7 @@ export default async function PsychologistProfilePage({
   );
 
   return (
-    <div className="animate-fade-in mx-auto max-w-4xl space-y-6">
+    <div className="animate-fade-in space-y-6">
       <Link
         href="/patient/psychologists"
         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -46,14 +53,12 @@ export default async function PsychologistProfilePage({
         სიაში დაბრუნება
       </Link>
 
-      {/* Header card */}
+      {/* Header */}
       <Card>
         <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
           <Avatar className="h-24 w-24 border sm:h-28 sm:w-28">
             {p.photoUrl ? <AvatarImage src={p.photoUrl} alt={p.user.name} /> : null}
-            <AvatarFallback className="text-3xl">
-              {p.user.name.charAt(0)}
-            </AvatarFallback>
+            <AvatarFallback className="text-3xl">{p.user.name.charAt(0)}</AvatarFallback>
           </Avatar>
 
           <div className="flex-1">
@@ -61,9 +66,7 @@ export default async function PsychologistProfilePage({
               <h1 className="text-2xl font-bold">{p.user.name}</h1>
               <BadgeCheck className="h-5 w-5 text-primary" />
             </div>
-            {p.title && (
-              <p className="text-muted-foreground">{p.title}</p>
-            )}
+            {p.title && <p className="text-muted-foreground">{p.title}</p>}
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <RatingStars rating={p.rating} count={p.reviewsCount} size="md" />
               <span className="text-sm text-muted-foreground">
@@ -87,19 +90,27 @@ export default async function PsychologistProfilePage({
             <Button asChild size="lg">
               <Link href={`/patient/booking/${p.id}`}>დაჯავშნა</Link>
             </Button>
-            {p.onlineOnly && (
-              <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                <Video className="h-3.5 w-3.5" />
-                მხოლოდ ონლაინ
-              </p>
-            )}
+            <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
+              <Video className="h-3.5 w-3.5" />
+              {SESSION_MODE_LABELS[p.sessionMode] ?? "ონლაინ"}
+            </p>
           </div>
         </CardContent>
       </Card>
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="space-y-6 md:col-span-2">
-          {/* About */}
+          {/* Intro video placeholder */}
+          <Card className="overflow-hidden">
+            <div className="relative flex aspect-video items-center justify-center bg-gradient-to-br from-primary/15 to-secondary">
+              <div className="flex flex-col items-center gap-2 text-primary">
+                <PlayCircle className="h-14 w-14" />
+                <span className="text-sm font-medium">გასაცნობი ვიდეო</span>
+                <span className="text-xs text-muted-foreground">დემო · მალე დაემატება</span>
+              </div>
+            </div>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>ჩემ შესახებ</CardTitle>
@@ -111,29 +122,36 @@ export default async function PsychologistProfilePage({
             </CardContent>
           </Card>
 
+          {p.myApproach && (
+            <ProfileSection icon={Sparkles} title="ჩემი მიდგომა" text={p.myApproach} />
+          )}
+          {p.whoIWorkWith && (
+            <ProfileSection icon={Users} title="ვისთან ვმუშაობ" text={p.whoIWorkWith} />
+          )}
+          {p.howSessions && (
+            <ProfileSection icon={HeartHandshake} title="როგორ ტარდება სესიები" text={p.howSessions} />
+          )}
+
           {/* Reviews */}
           <Card>
             <CardHeader>
-              <CardTitle>შეფასებები</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <MessagesSquare className="h-5 w-5 text-primary" />
+                შეფასებები
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {p.reviews.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  ჯერ არ არის შეფასებები.
-                </p>
+                <p className="text-sm text-muted-foreground">ჯერ არ არის შეფასებები.</p>
               ) : (
                 p.reviews.map((r) => (
                   <div key={r.id} className="rounded-xl border p-4">
                     <div className="mb-1 flex items-center justify-between">
-                      <span className="font-medium">
-                        {r.patient.user.name}
-                      </span>
+                      <span className="font-medium">{r.patient.user.name}</span>
                       <RatingStars rating={r.rating} />
                     </div>
                     {r.comment && (
-                      <p className="text-sm text-muted-foreground">
-                        {r.comment}
-                      </p>
+                      <p className="text-sm text-muted-foreground">{r.comment}</p>
                     )}
                   </div>
                 ))
@@ -142,25 +160,33 @@ export default async function PsychologistProfilePage({
           </Card>
         </div>
 
-        {/* Sidebar info */}
+        {/* Sidebar */}
         <div className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="text-base">დეტალები</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <InfoRow icon={Globe} label="ენები">
-                {p.languagesList.map((l) => LANGUAGE_LABELS[l] ?? l).join(", ")}
-              </InfoRow>
-              <Separator />
-              {p.education && (
+              {p.approachesList.length > 0 && (
                 <>
-                  <InfoRow icon={GraduationCap} label="განათლება">
-                    {p.education}
+                  <InfoRow icon={Sparkles} label="მიდგომები">
+                    {p.approachesList.map((a) => APPROACH_LABELS[a] ?? a).join(", ")}
                   </InfoRow>
                   <Separator />
                 </>
               )}
+              <InfoRow icon={Globe} label="ენები">
+                {p.languagesList.map((l) => LANGUAGE_LABELS[l] ?? l).join(", ")}
+              </InfoRow>
+              {p.education && (
+                <>
+                  <Separator />
+                  <InfoRow icon={GraduationCap} label="განათლება">
+                    {p.education}
+                  </InfoRow>
+                </>
+              )}
+              <Separator />
               <InfoRow icon={BadgeCheck} label="სქესი">
                 {GENDER_LABELS[p.gender] ?? p.gender}
               </InfoRow>
@@ -181,9 +207,7 @@ export default async function PsychologistProfilePage({
             </CardHeader>
             <CardContent className="flex flex-wrap gap-1.5">
               {scheduleDays.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  გრაფიკი მალე დაემატება.
-                </p>
+                <p className="text-sm text-muted-foreground">გრაფიკი მალე დაემატება.</p>
               ) : (
                 scheduleDays.map((d) => (
                   <Badge key={d.value} variant="accent">
@@ -194,13 +218,40 @@ export default async function PsychologistProfilePage({
             </CardContent>
           </Card>
 
-          <p className="flex items-center justify-center gap-1.5 rounded-xl bg-accent/50 p-3 text-xs text-muted-foreground">
+          <Link
+            href="/privacy"
+            className="flex items-center justify-center gap-1.5 rounded-xl bg-accent/50 p-3 text-xs text-muted-foreground transition-colors hover:bg-accent"
+          >
             <Lock className="h-3.5 w-3.5" />
             სესია კონფიდენციალური და დაცულია
-          </p>
+          </Link>
         </div>
       </div>
     </div>
+  );
+}
+
+function ProfileSection({
+  icon: Icon,
+  title,
+  text,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  text: string;
+}) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Icon className="h-5 w-5 text-primary" />
+          {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="whitespace-pre-line leading-relaxed text-muted-foreground">{text}</p>
+      </CardContent>
+    </Card>
   );
 }
 

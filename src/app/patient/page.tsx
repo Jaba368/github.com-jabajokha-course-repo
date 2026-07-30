@@ -5,6 +5,6 @@ import { ROLES } from "@/lib/constants";
 // Bare /patient → send authenticated patients to their dashboard, others to login.
 export default async function PatientIndex() {
   const user = await getCurrentUser();
-  if (user?.role === ROLES.PATIENT) redirect("/patient/dashboard");
+  if (user?.role === ROLES.PATIENT) redirect("/patient/home");
   redirect("/patient/login");
 }

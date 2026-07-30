@@ -1,36 +1,53 @@
 "use client";
 
 import * as React from "react";
-import { Heart, Search, SlidersHorizontal } from "lucide-react";
+import { Heart, Search, Sparkles } from "lucide-react";
 import type { PsychologistCardData } from "@/lib/types";
-import { SPECIALTIES, SPECIALTY_LABELS } from "@/lib/constants";
+import {
+  APPROACHES,
+  LANGUAGES,
+  SPECIALTIES,
+  SPECIALTY_LABELS,
+} from "@/lib/constants";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PsychologistCard } from "@/components/patient/psychologist-card";
 import { useFavorites } from "@/components/patient/use-favorites";
 import { cn } from "@/lib/utils";
 
-export function PsychologistBrowser({
-  cards,
-}: {
-  cards: PsychologistCardData[];
-}) {
+const ANY = "any";
+
+export function PsychologistBrowser({ cards }: { cards: PsychologistCardData[] }) {
   const { favorites, toggle, ready } = useFavorites();
   const [query, setQuery] = React.useState("");
-  const [activeSpecialty, setActiveSpecialty] = React.useState<string | null>(
-    null,
-  );
+  const [specialty, setSpecialty] = React.useState<string | null>(null);
+  const [approach, setApproach] = React.useState(ANY);
+  const [language, setLanguage] = React.useState(ANY);
+  const [maxPrice, setMaxPrice] = React.useState(ANY);
+  const [minExp, setMinExp] = React.useState(ANY);
+  const [highMatch, setHighMatch] = React.useState(false);
   const [onlyFavorites, setOnlyFavorites] = React.useState(false);
 
   const filtered = React.useMemo(() => {
     return cards.filter((c) => {
       if (onlyFavorites && !favorites.includes(c.id)) return false;
-      if (activeSpecialty && !c.specialties.includes(activeSpecialty))
-        return false;
+      if (specialty && !c.specialties.includes(specialty)) return false;
+      if (approach !== ANY && !c.approaches.includes(approach)) return false;
+      if (language !== ANY && !c.languages.includes(language)) return false;
+      if (maxPrice !== ANY && c.sessionPrice > Number(maxPrice)) return false;
+      if (minExp !== ANY && c.yearsExperience < Number(minExp)) return false;
+      if (highMatch && c.compatibility < 80) return false;
       if (query.trim()) {
         const q = query.trim().toLowerCase();
-        const haystack = [
+        const hay = [
           c.name,
           c.title ?? "",
           c.shortIntro,
@@ -38,25 +55,35 @@ export function PsychologistBrowser({
         ]
           .join(" ")
           .toLowerCase();
-        if (!haystack.includes(q)) return false;
+        if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [cards, query, activeSpecialty, onlyFavorites, favorites]);
+  }, [
+    cards, favorites, onlyFavorites, specialty, approach, language,
+    maxPrice, minExp, highMatch, query,
+  ]);
 
   return (
     <div>
-      {/* Search + favorites toggle */}
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ძებნა სახელით ან სპეციალიზაციით..."
+            placeholder="ძებნა სახელით ან პრობლემით..."
             className="pr-10"
           />
         </div>
+        <Button
+          type="button"
+          variant={highMatch ? "default" : "outline"}
+          onClick={() => setHighMatch((v) => !v)}
+        >
+          <Sparkles className={cn("h-4 w-4", highMatch && "fill-current")} />
+          მაღალი შესაბამისობა
+        </Button>
         <Button
           type="button"
           variant={onlyFavorites ? "default" : "outline"}
@@ -67,12 +94,47 @@ export function PsychologistBrowser({
         </Button>
       </div>
 
-      {/* Specialty filter chips */}
-      <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
-        <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
-        <button type="button" onClick={() => setActiveSpecialty(null)}>
+      {/* Filter selects */}
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <FilterSelect
+          value={approach}
+          onValueChange={setApproach}
+          placeholder="მიდგომა"
+          options={APPROACHES.map((a) => ({ key: a.key, label: a.label.split(" (")[0] }))}
+        />
+        <FilterSelect
+          value={language}
+          onValueChange={setLanguage}
+          placeholder="ენა"
+          options={LANGUAGES}
+        />
+        <FilterSelect
+          value={maxPrice}
+          onValueChange={setMaxPrice}
+          placeholder="ფასი"
+          options={[
+            { key: "60", label: "≤ 60₾" },
+            { key: "90", label: "≤ 90₾" },
+            { key: "120", label: "≤ 120₾" },
+          ]}
+        />
+        <FilterSelect
+          value={minExp}
+          onValueChange={setMinExp}
+          placeholder="გამოცდილება"
+          options={[
+            { key: "3", label: "3+ წელი" },
+            { key: "5", label: "5+ წელი" },
+            { key: "10", label: "10+ წელი" },
+          ]}
+        />
+      </div>
+
+      {/* Specialty chips */}
+      <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" onClick={() => setSpecialty(null)}>
           <Badge
-            variant={activeSpecialty === null ? "default" : "outline"}
+            variant={specialty === null ? "default" : "outline"}
             className="cursor-pointer whitespace-nowrap"
           >
             ყველა
@@ -80,14 +142,12 @@ export function PsychologistBrowser({
         </button>
         {SPECIALTIES.map((s) => (
           <button
-            type="button"
             key={s.key}
-            onClick={() =>
-              setActiveSpecialty((cur) => (cur === s.key ? null : s.key))
-            }
+            type="button"
+            onClick={() => setSpecialty((cur) => (cur === s.key ? null : s.key))}
           >
             <Badge
-              variant={activeSpecialty === s.key ? "default" : "outline"}
+              variant={specialty === s.key ? "default" : "outline"}
               className="cursor-pointer whitespace-nowrap"
             >
               {s.label}
@@ -96,7 +156,6 @@ export function PsychologistBrowser({
         ))}
       </div>
 
-      {/* Results */}
       <p className="mt-5 text-sm text-muted-foreground">
         ნაპოვნია {filtered.length} სპეციალისტი
       </p>
@@ -106,7 +165,7 @@ export function PsychologistBrowser({
           შედეგი ვერ მოიძებნა. სცადეთ სხვა ფილტრი.
         </div>
       ) : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((c) => (
             <PsychologistCard
               key={c.id}
@@ -118,5 +177,33 @@ export function PsychologistBrowser({
         </div>
       )}
     </div>
+  );
+}
+
+function FilterSelect({
+  value,
+  onValueChange,
+  placeholder,
+  options,
+}: {
+  value: string;
+  onValueChange: (v: string) => void;
+  placeholder: string;
+  options: readonly { key: string; label: string }[];
+}) {
+  return (
+    <Select value={value} onValueChange={onValueChange}>
+      <SelectTrigger>
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ANY}>{placeholder}: ყველა</SelectItem>
+        {options.map((o) => (
+          <SelectItem key={o.key} value={o.key}>
+            {o.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

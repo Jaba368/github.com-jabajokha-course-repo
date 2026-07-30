@@ -50,6 +50,7 @@ export async function submitReview(values: unknown) {
     });
   });
 
-  revalidatePath("/patient/dashboard");
+  revalidatePath("/patient/home");
+  revalidatePath("/patient/appointments");
   return { ok: true as const };
 }

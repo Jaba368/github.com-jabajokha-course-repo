@@ -28,6 +28,7 @@ export async function updatePatientProfile(values: unknown) {
   ]);
 
   revalidatePath("/patient/settings");
-  revalidatePath("/patient/dashboard");
+  revalidatePath("/patient/home");
+  revalidatePath("/patient/appointments");
   return { ok: true as const };
 }

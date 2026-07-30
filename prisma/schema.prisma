@@ -1,14 +1,14 @@
-// PsyConnect — demo MVP data model.
+// PsyConnect — mental-health platform data model.
 //
 // SQLite is used for a zero-config demo. SQLite does not support native enums
 // or scalar list (String[]) columns, so:
-//   * role / status fields are plain strings validated by TS constants
-//     (see src/lib/constants.ts)
-//   * multi-value fields (specialties, languages) are stored as JSON strings
-//     and (de)serialized with helpers in src/lib/serializers.ts
+//   * role / status / enum-like fields are plain strings validated by TS
+//     constants (see src/lib/constants.ts)
+//   * multi-value fields (specialties, languages, approaches, goals, wellbeing)
+//     are stored as JSON strings and (de)serialized via src/lib/serializers.ts
 //
-// To move to PostgreSQL: change `provider` to "postgresql", switch the
-// string fields to real enums and `String[]` columns, then run a migration.
+// To move to PostgreSQL: change `provider` to "postgresql", switch the string
+// fields to real enums and `String[]` columns, then run a migration.
 
 generator client {
   provider = "prisma-client-js"
@@ -44,34 +44,54 @@ model Patient {
   questionnaires Questionnaire[]
   bookings       Booking[]
   reviews        Review[]
+  moodEntries    MoodEntry[]
+  therapyGoals   TherapyGoal[]
+  reflections    SessionReflection[]
 }
 
 model Psychologist {
-  id              String   @id @default(cuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photoUrl        String?
-  title           String? // e.g. "კლინიკური ფსიქოლოგი"
-  shortIntro      String // one line shown on cards
-  about           String // long "about me"
-  education       String?
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photoUrl          String?
+  title             String? // e.g. "კლინიკური ფსიქოლოგი"
+  shortIntro        String // one line shown on cards
+  about             String // long "about me"
+  myApproach        String? // "ჩემი მიდგომა" — personal explanation
+  whoIWorkWith      String? // "ვისთან ვმუშაობ"
+  howSessions       String? // "როგორ ტარდება სესიები"
+  introVideoUrl     String? // intro video placeholder
+  education         String?
   // JSON string arrays — see serializers.ts
-  specialties     String   @default("[]")
-  languages       String   @default("[]")
+  specialties       String   @default("[]")
+  languages         String   @default("[]")
+  approaches        String   @default("[]") // therapy approach keys (CBT, ACT…)
   // "MALE" | "FEMALE"
-  gender          String
-  yearsExperience Int      @default(0)
-  sessionPrice    Int      @default(0) // GEL
-  rating          Float    @default(0) // dummy demo rating
-  reviewsCount    Int      @default(0)
-  onlineOnly      Boolean  @default(true)
-  isProfileComplete Boolean @default(false)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  gender            String
+  // "ONLINE" | "OFFLINE" | "BOTH"
+  sessionMode       String   @default("ONLINE")
+  yearsExperience   Int      @default(0)
+  sessionPrice      Int      @default(0) // GEL
+  sessionLength     Int      @default(50) // minutes per session (30/45/60…)
+  rating            Float    @default(0) // dummy demo rating
+  reviewsCount      Int      @default(0)
+  onlineOnly        Boolean  @default(true)
+  isProfileComplete Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   availabilities Availability[]
   bookings       Booking[]
   reviews        Review[]
+}
+
+// Lookup of therapy approaches (CBT, ACT, Psychodynamic…), seeded once.
+// Psychologist.approaches stores the referenced keys as a JSON array.
+model TherapyApproach {
+  id          String @id @default(cuid())
+  key         String @unique
+  nameKa      String
+  description String
 }
 
 model Availability {
@@ -82,22 +102,31 @@ model Availability {
   dayOfWeek      Int
   startTime      String // "09:00"
   endTime        String // "17:00"
+  // Optional lunch/break window that is excluded from generated slots.
+  breakStart     String?
+  breakEnd       String?
 
   @@unique([psychologistId, dayOfWeek])
 }
 
 model Questionnaire {
-  id               String   @id @default(cuid())
-  patientId        String
-  patient          Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
-  // structured fields used directly by the matching engine
-  struggles        String   @default("[]") // JSON string array of specialty keys
-  frequency        String // "RARELY" | "SOMETIMES" | "OFTEN" | "EVERYDAY"
-  preferredGender  String // "MALE" | "FEMALE" | "ANY"
+  id                String   @id @default(cuid())
+  patientId         String
+  patient           Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  // structured fields used directly by the compatibility engine
+  struggles         String   @default("[]") // JSON: main concern keys
+  severity          String   @default("MEDIUM") // SLIGHT|MEDIUM|SIGNIFICANT|SEVERE
+  goals             String   @default("[]") // JSON: therapy goal keys
+  frequency         String   @default("SOMETIMES")
+  preferredGender   String // "MALE" | "FEMALE" | "ANY"
   preferredLanguage String // language key
-  ageGroup         String // age-group key
-  attendedBefore   Boolean  @default(false)
-  createdAt        DateTime @default(now())
+  sessionMode       String   @default("BOTH") // ONLINE|OFFLINE|BOTH
+  budget            Int? // max GEL per session
+  preferredTime     String? // morning|afternoon|evening|any
+  ageGroup          String // age-group key
+  attendedBefore    Boolean  @default(false)
+  wellbeing         String   @default("[]") // JSON: [{key,value}] well-being check
+  createdAt         DateTime @default(now())
 
   answers QuestionnaireAnswer[]
 }
@@ -117,7 +146,6 @@ model Booking {
   patient        Patient      @relation(fields: [patientId], references: [id], onDelete: Cascade)
   psychologistId String
   psychologist   Psychologist @relation(fields: [psychologistId], references: [id], onDelete: Cascade)
-  // Date of the appointment (start of day) + a "HH:mm" slot.
   date           DateTime
   startTime      String
   endTime        String
@@ -130,6 +158,7 @@ model Booking {
 
   videoSession VideoSession?
   review       Review?
+  reflection   SessionReflection?
 
   @@index([psychologistId, date])
   @@index([patientId, date])
@@ -156,4 +185,59 @@ model VideoSession {
   provider  String    @default("jitsi")
   startedAt DateTime?
   endedAt   DateTime?
+}
+
+// ---- Engagement / ongoing-support features ----
+
+model MoodEntry {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  // start-of-day; one entry per patient per day (upserted)
+  date      DateTime
+  mood      Int // 1..5
+  label     String? // "კარგად" | "მშვიდად" | ...
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([patientId, date])
+  @@index([patientId, date])
+}
+
+model TherapyGoal {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  title     String
+  category  String? // preset key or "custom"
+  progress  Int      @default(0) // 0..100
+  status    String   @default("ACTIVE") // ACTIVE | DONE | ARCHIVED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  updates GoalProgress[]
+
+  @@index([patientId])
+}
+
+model GoalProgress {
+  id        String      @id @default(cuid())
+  goalId    String
+  goal      TherapyGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  value     Int // 0..100 snapshot
+  note      String?
+  createdAt DateTime    @default(now())
+}
+
+model SessionReflection {
+  id          String   @id @default(cuid())
+  bookingId   String   @unique
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  feelingAfter Int? // 1..5
+  mostHelpful String?
+  wantsRebook Boolean?
+  note        String?
+  createdAt   DateTime @default(now())
 }

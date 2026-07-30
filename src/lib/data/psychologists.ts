@@ -18,9 +18,16 @@ function toISODate(date: Date): string {
 }
 
 function computeNextAvailable(
-  availabilities: { dayOfWeek: number; startTime: string; endTime: string }[],
+  availabilities: {
+    dayOfWeek: number;
+    startTime: string;
+    endTime: string;
+    breakStart?: string | null;
+    breakEnd?: string | null;
+  }[],
+  duration: number,
 ): NextAvailable | null {
-  const next = nextAvailableFromSchedule(availabilities);
+  const next = nextAvailableFromSchedule(availabilities, new Date(), 21, duration);
   if (!next) return null;
   return {
     dateISO: toISODate(next.date),
@@ -31,8 +38,8 @@ function computeNextAvailable(
 }
 
 /**
- * Returns all complete psychologist profiles as card data, ranked by how well
- * they match the patient's most recent questionnaire (if any).
+ * All complete psychologist profiles as card data, ranked by compatibility
+ * with the patient's most recent questionnaire (if any).
  */
 export async function getRecommendedPsychologists(
   patientId: string,
@@ -61,13 +68,17 @@ export async function getRecommendedPsychologists(
     shortIntro: p.shortIntro,
     specialties: parseStringArray(p.specialties),
     languages: parseStringArray(p.languages),
+    approaches: parseStringArray(p.approaches),
     yearsExperience: p.yearsExperience,
     sessionPrice: p.sessionPrice,
+    sessionMode: p.sessionMode,
     rating: p.rating,
     reviewsCount: p.reviewsCount,
     gender: p.gender,
+    compatibility: p.compatibility,
     matchedSpecialties: p.matchedSpecialties,
-    nextAvailable: computeNextAvailable(p.availabilities),
+    reasons: p.reasons,
+    nextAvailable: computeNextAvailable(p.availabilities, p.sessionLength),
   }));
 
   return { cards, hasQuestionnaire: Boolean(questionnaire) };
@@ -92,7 +103,8 @@ export async function getPsychologistDetail(id: string) {
     ...p,
     specialtiesList: parseStringArray(p.specialties),
     languagesList: parseStringArray(p.languages),
-    nextAvailable: computeNextAvailable(p.availabilities),
+    approachesList: parseStringArray(p.approaches),
+    nextAvailable: computeNextAvailable(p.availabilities, p.sessionLength),
   };
 }
 
@@ -116,7 +128,6 @@ export async function getBookingData(id: string) {
 
   const horizon = availableDatesWithin(p.availabilities, 21);
 
-  // Pull active bookings in the horizon to exclude already-taken slots.
   const bookings = await prisma.booking.findMany({
     where: {
       psychologistId: id,
@@ -131,7 +142,13 @@ export async function getBookingData(id: string) {
       const taken = bookings
         .filter((b) => startOfDay(b.date).getTime() === date.getTime())
         .map((b) => b.startTime);
-      const slots = availableSlotsForDate(p.availabilities, date, taken);
+      const slots = availableSlotsForDate(
+        p.availabilities,
+        date,
+        taken,
+        new Date(),
+        p.sessionLength,
+      );
       return {
         dateISO: toISODate(date),
         dateLabel: formatDateKa(date),
@@ -147,6 +164,7 @@ export async function getBookingData(id: string) {
     title: p.title,
     photoUrl: p.photoUrl,
     sessionPrice: p.sessionPrice,
+    sessionMode: p.sessionMode,
     days,
   };
 }

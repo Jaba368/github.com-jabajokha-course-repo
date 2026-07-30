@@ -1,9 +1,17 @@
-import type { Availability } from "@prisma/client";
 import { generateSlots, isSameDay, timeToMinutes } from "./datetime";
+import { SESSION_DURATION_MINUTES } from "./constants";
+
+type AvailabilityLike = {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  breakStart?: string | null;
+  breakEnd?: string | null;
+};
 
 /** Calendar dates within `horizonDays` (from today) that have a schedule. */
 export function availableDatesWithin(
-  availabilities: Pick<Availability, "dayOfWeek" | "startTime" | "endTime">[],
+  availabilities: AvailabilityLike[],
   horizonDays = 21,
   from = new Date(),
 ): Date[] {
@@ -18,12 +26,27 @@ export function availableDatesWithin(
   return result;
 }
 
-/** Slot start times available on a given date, excluding past + booked. */
+function inBreak(
+  slot: string,
+  duration: number,
+  breakStart?: string | null,
+  breakEnd?: string | null,
+): boolean {
+  if (!breakStart || !breakEnd) return false;
+  const s = timeToMinutes(slot);
+  const e = s + duration;
+  const bs = timeToMinutes(breakStart);
+  const be = timeToMinutes(breakEnd);
+  return s < be && e > bs; // overlaps the break window
+}
+
+/** Slot start times available on a date, excluding past, booked and breaks. */
 export function availableSlotsForDate(
-  availabilities: Pick<Availability, "dayOfWeek" | "startTime" | "endTime">[],
+  availabilities: AvailabilityLike[],
   date: Date,
   bookedStartTimes: string[] = [],
   now = new Date(),
+  duration = SESSION_DURATION_MINUTES,
 ): string[] {
   const avail = availabilities.find((a) => a.dayOfWeek === date.getDay());
   if (!avail) return [];
@@ -32,9 +55,9 @@ export function availableSlotsForDate(
   const isToday = isSameDay(date, now);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-  return generateSlots(avail.startTime, avail.endTime).filter((slot) => {
+  return generateSlots(avail.startTime, avail.endTime, duration).filter((slot) => {
     if (booked.has(slot)) return false;
-    // Keep only future slots when the date is today (small buffer of 30m).
+    if (inBreak(slot, duration, avail.breakStart, avail.breakEnd)) return false;
     if (isToday && timeToMinutes(slot) <= nowMinutes + 30) return false;
     return true;
   });
@@ -42,12 +65,13 @@ export function availableSlotsForDate(
 
 /** The soonest schedule-based slot (ignores existing bookings — used on cards). */
 export function nextAvailableFromSchedule(
-  availabilities: Pick<Availability, "dayOfWeek" | "startTime" | "endTime">[],
+  availabilities: AvailabilityLike[],
   from = new Date(),
   horizonDays = 21,
+  duration = SESSION_DURATION_MINUTES,
 ): { date: Date; time: string } | null {
   for (const date of availableDatesWithin(availabilities, horizonDays, from)) {
-    const slots = availableSlotsForDate(availabilities, date, [], from);
+    const slots = availableSlotsForDate(availabilities, date, [], from, duration);
     if (slots.length > 0) return { date, time: slots[0] };
   }
   return null;

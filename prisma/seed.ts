@@ -1,309 +1,267 @@
 /**
- * Seed script — demo data.
- * Creates one demo patient and nine psychologists with full profiles,
- * availability schedules, dummy ratings and a couple of sample bookings.
+ * Seed script — demo data for the PsyConnect mental-health platform.
+ *
+ * Creates the therapy-approach lookup, 12 psychologists with rich profiles and
+ * schedules, and two patients — including an example patient with a completed
+ * questionnaire, 30 days of mood history, therapy goals and an upcoming session.
  *
  * Run: npm run db:seed   (or npm run db:reset to wipe + reseed)
  *
  * Demo credentials (password for everyone: `demo1234`):
- *   patient:        nino.patient@demo.ge
- *   psychologists:  see PSYCHOLOGISTS below (e.g. mariam@demo.ge)
+ *   patient:       patient@demo.com   (also nino.patient@demo.ge)
+ *   psychologist:  doctor@demo.com    (also mariam@demo.ge, giorgi@demo.ge …)
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
-
 const DEMO_PASSWORD = "demo1234";
-
 const serialize = (arr: string[]) => JSON.stringify(arr);
+
+const APPROACH_SEED = [
+  { key: "CBT", nameKa: "კოგნიტურ-ბიჰევიორალური (CBT)", description: "აზროვნებისა და ქცევის შაბლონებთან მუშაობა." },
+  { key: "ACT", nameKa: "მიღებისა და ვალდებულების თერაპია (ACT)", description: "ღირებულებებზე დაფუძნებული ცვლილება." },
+  { key: "psychodynamic", nameKa: "ფსიქოდინამიკური", description: "წარსული გამოცდილების გავლენის გააზრება." },
+  { key: "humanistic", nameKa: "ჰუმანისტური", description: "თანაგრძნობასა და ზრდაზე ფოკუსი." },
+  { key: "systemic", nameKa: "სისტემური / ოჯახური", description: "ურთიერთობათა სისტემებთან მუშაობა." },
+  { key: "emdr", nameKa: "EMDR", description: "ტრავმის გადამუშავების მეთოდი." },
+  { key: "mindfulness", nameKa: "მაინდფულნესი", description: "ცნობიერების და დამშვიდების პრაქტიკები." },
+];
 
 type PsychSeed = {
   email: string;
   name: string;
   title: string;
   gender: "MALE" | "FEMALE";
+  sessionMode: "ONLINE" | "OFFLINE" | "BOTH";
   photoUrl: string;
   shortIntro: string;
   about: string;
+  myApproach: string;
+  whoIWorkWith: string;
+  howSessions: string;
   education: string;
   specialties: string[];
+  approaches: string[];
   languages: string[];
   yearsExperience: number;
   sessionPrice: number;
+  sessionLength: number;
   rating: number;
   reviewsCount: number;
-  // [dayOfWeek, start, end]
-  schedule: [number, string, string][];
+  schedule: [number, string, string, string?, string?][]; // day,start,end,breakStart?,breakEnd?
 };
 
-const WEEKDAYS_9_18: [number, string, string][] = [
-  [1, "10:00", "18:00"],
-  [2, "10:00", "18:00"],
-  [3, "10:00", "18:00"],
-  [4, "10:00", "18:00"],
+const WD: [number, string, string, string?, string?][] = [
+  [1, "10:00", "18:00", "13:00", "14:00"],
+  [2, "10:00", "18:00", "13:00", "14:00"],
+  [3, "10:00", "18:00", "13:00", "14:00"],
+  [4, "10:00", "18:00", "13:00", "14:00"],
   [5, "10:00", "16:00"],
 ];
+const EVENING: [number, string, string, string?, string?][] = [
+  [1, "14:00", "21:00"],
+  [3, "14:00", "21:00"],
+  [4, "14:00", "21:00"],
+  [6, "11:00", "15:00"],
+];
+
+const A_MY = "ვქმნი უსაფრთხო და არაგამკიცხავ სივრცეს, სადაც ერთად ვმუშაობთ თქვენს ტემპში.";
+const A_WHO = "ვმუშაობ მოზრდილებთან, რომლებიც ეძებენ მხარდაჭერას და ცვლილებას.";
+const A_HOW = "სესია გრძელდება ~50 წუთი, ტარდება ონლაინ, კონფიდენციალურ ვიდეო ოთახში.";
 
 const PSYCHOLOGISTS: PsychSeed[] = [
   {
-    email: "mariam@demo.ge",
-    name: "მარიამ ბერიძე",
-    title: "კლინიკური ფსიქოლოგი",
-    gender: "FEMALE",
-    photoUrl: "https://i.pravatar.cc/400?img=47",
+    email: "doctor@demo.com", name: "ნატალია ღვინიაშვილი", title: "კლინიკური ფსიქოლოგი",
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=41",
+    shortIntro: "ვეხმარები შფოთვის, სტრესისა და ურთიერთობების საკითხებში.",
+    about: "ეს არის სადემონსტრაციო ფსიქოლოგის ანგარიში. 9 წელია ვმუშაობ მოზრდილებთან შფოთვის, სტრესის, თვითშეფასებისა და ურთიერთობების საკითხებზე.",
+    myApproach: "ვიყენებ CBT-ს პრაქტიკულ ხელსაწყოებს, მორგებულს თითოეული ადამიანის საჭიროებაზე.",
+    whoIWorkWith: "მოზრდილები, რომლებსაც აწუხებთ შფოთვა, სამუშაო სტრესი ან თვითშეფასება.",
+    howSessions: "სესია ~50 წუთია, ონლაინ ან პირისპირ. პირველი შეხვედრა გაცნობითია.",
+    education: "თბილისის სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
+    specialties: ["anxiety", "workStress", "relationship", "selfEsteem"],
+    approaches: ["CBT", "mindfulness"], languages: ["ka", "en"],
+    yearsExperience: 9, sessionPrice: 90, sessionLength: 50, rating: 4.8, reviewsCount: 76, schedule: WD,
+  },
+  {
+    email: "mariam@demo.ge", name: "მარიამ ბერიძე", title: "კლინიკური ფსიქოლოგი",
+    gender: "FEMALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=47",
     shortIntro: "ვეხმარები შფოთვისა და სტრესის დაძლევაში თბილ, უსაფრთხო სივრცეში.",
-    about:
-      "10 წელია ვმუშაობ მოზრდილებთან, რომლებიც განიცდიან შფოთვას, სტრესს და ემოციურ დაღლილობას. ვიყენებ კოგნიტურ-ბიჰევიორალურ თერაპიას (CBT) და მიდგომას ვამყარებ თითოეული ადამიანის ინდივიდუალურ საჭიროებებზე. ჩემთან სესია არის კონფიდენციალური და უსაფრთხო.",
-    education: "თბილისის სახელმწიფო უნივერსიტეტი, ფსიქოლოგიის მაგისტრი",
-    specialties: ["anxiety", "stress", "selfEsteem", "sleep"],
-    languages: ["ka", "en"],
-    yearsExperience: 10,
-    sessionPrice: 90,
-    rating: 4.9,
-    reviewsCount: 128,
-    schedule: WEEKDAYS_9_18,
+    about: "10 წელია ვმუშაობ მოზრდილებთან, რომლებიც განიცდიან შფოთვას, სტრესს და ემოციურ დაღლილობას.",
+    myApproach: "კოგნიტურ-ბიჰევიორალური მიდგომა შერწყმული მაინდფულნესთან.",
+    whoIWorkWith: "მოზრდილები შფოთვით, პანიკითა და ძილის პრობლემებით.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო უნივერსიტეტი, ფსიქოლოგიის მაგისტრი",
+    specialties: ["anxiety", "workStress", "selfEsteem", "sleep"], approaches: ["CBT", "ACT"],
+    languages: ["ka", "en"], yearsExperience: 10, sessionPrice: 90, sessionLength: 50, rating: 4.9, reviewsCount: 128, schedule: WD,
   },
   {
-    email: "giorgi@demo.ge",
-    name: "გიორგი კაპანაძე",
-    title: "ფსიქოთერაპევტი",
-    gender: "MALE",
-    photoUrl: "https://i.pravatar.cc/400?img=12",
+    email: "giorgi@demo.ge", name: "გიორგი კაპანაძე", title: "ფსიქოთერაპევტი",
+    gender: "MALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=12",
     shortIntro: "დეპრესიასთან და ემოციურ სირთულეებთან მუშაობის სპეციალისტი.",
-    about:
-      "ვეხმარები ადამიანებს დეპრესიის, მარტოობისა და ცხოვრებისეული კრიზისების გადალახვაში. ვმუშაობ ემპათიურ და არაგამკიცხავ გარემოში, სადაც თქვენ შეგიძლიათ თავი თავისუფლად იგრძნოთ.",
-    education: "ილიას სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
-    specialties: ["depression", "stress", "selfEsteem", "trauma"],
-    languages: ["ka", "ru"],
-    yearsExperience: 8,
-    sessionPrice: 80,
-    rating: 4.7,
-    reviewsCount: 86,
-    schedule: [
-      [1, "12:00", "20:00"],
-      [3, "12:00", "20:00"],
-      [5, "12:00", "20:00"],
-      [6, "11:00", "15:00"],
-    ],
+    about: "ვეხმარები ადამიანებს დეპრესიის, მარტოობისა და ცხოვრებისეული კრიზისების გადალახვაში.",
+    myApproach: "ფსიქოდინამიკური მიდგომა — ვიკვლევთ განცდების ფესვებს.",
+    whoIWorkWith: "მოზრდილები დეპრესიული განწყობითა და დანაკარგის გამოცდილებით.",
+    howSessions: A_HOW, education: "ილიას სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
+    specialties: ["depression", "workStress", "selfEsteem", "grief"], approaches: ["psychodynamic", "humanistic"],
+    languages: ["ka", "ru"], yearsExperience: 8, sessionPrice: 80, sessionLength: 50, rating: 4.7, reviewsCount: 86, schedule: EVENING,
   },
   {
-    email: "ana@demo.ge",
-    name: "ანა ცქარაძე",
-    title: "ოჯახური თერაპევტი",
-    gender: "FEMALE",
-    photoUrl: "https://i.pravatar.cc/400?img=45",
+    email: "ana@demo.ge", name: "ანა ცქარაძე", title: "ოჯახური თერაპევტი",
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=45",
     shortIntro: "წყვილებსა და ოჯახებს ვეხმარები ჯანსაღი ურთიერთობების აშენებაში.",
-    about:
-      "სპეციალიზირებული ვარ ურთიერთობებსა და ოჯახურ თერაპიაში. ვეხმარები წყვილებს კომუნიკაციის გაუმჯობესებაში, კონფლიქტების მოგვარებასა და ნდობის აღდგენაში.",
-    education: "თბილისის სახელმწიფო უნივერსიტეტი, ოჯახური ფსიქოთერაპია",
-    specialties: ["relationship", "family", "anxiety"],
-    languages: ["ka", "en"],
-    yearsExperience: 12,
-    sessionPrice: 110,
-    rating: 4.8,
-    reviewsCount: 154,
-    schedule: WEEKDAYS_9_18,
+    about: "სპეციალიზირებული ვარ ურთიერთობებსა და ოჯახურ თერაპიაში.",
+    myApproach: "სისტემური მიდგომა — ვმუშაობთ ურთიერთობის დინამიკაზე.",
+    whoIWorkWith: "წყვილები და ოჯახები, რომლებსაც სურთ კომუნიკაციის გაუმჯობესება.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო უნივერსიტეტი, ოჯახური ფსიქოთერაპია",
+    specialties: ["relationship", "family", "anxiety"], approaches: ["systemic", "humanistic"],
+    languages: ["ka", "en"], yearsExperience: 12, sessionPrice: 110, sessionLength: 60, rating: 4.8, reviewsCount: 154, schedule: WD,
   },
   {
-    email: "luka@demo.ge",
-    name: "ლუკა მაისურაძე",
-    title: "ფსიქოლოგი-კონსულტანტი",
-    gender: "MALE",
-    photoUrl: "https://i.pravatar.cc/400?img=33",
+    email: "luka@demo.ge", name: "ლუკა მაისურაძე", title: "ფსიქოლოგი-კონსულტანტი",
+    gender: "MALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=33",
     shortIntro: "კარიერული გადაწვა და თვითშეფასების საკითხები ჩემი ფოკუსია.",
-    about:
-      "ვეხმარები ახალგაზრდა პროფესიონალებს კარიერული სტრესის, გადაწვისა (burnout) და თვითშეფასების საკითხების მართვაში. ერთად ვიპოვით ბალანსს სამსახურსა და პირად ცხოვრებას შორის.",
-    education: "კავკასიის უნივერსიტეტი, ფსიქოლოგია",
-    specialties: ["career", "stress", "selfEsteem", "anxiety"],
-    languages: ["ka", "en", "ru"],
-    yearsExperience: 6,
-    sessionPrice: 70,
-    rating: 4.6,
-    reviewsCount: 52,
-    schedule: [
-      [2, "09:00", "17:00"],
-      [4, "09:00", "17:00"],
-      [5, "09:00", "17:00"],
-    ],
+    about: "ვეხმარები ახალგაზრდა პროფესიონალებს კარიერული სტრესისა და გადაწვის მართვაში.",
+    myApproach: "ACT — ვმუშაობთ ღირებულებებზე და ცხოვრების ბალანსზე.",
+    whoIWorkWith: "ახალგაზრდა პროფესიონალები სამუშაო სტრესითა და გადაწვით.",
+    howSessions: A_HOW, education: "კავკასიის უნივერსიტეტი, ფსიქოლოგია",
+    specialties: ["workStress", "selfEsteem", "anxiety", "growth"], approaches: ["ACT", "CBT"],
+    languages: ["ka", "en", "ru"], yearsExperience: 6, sessionPrice: 70, sessionLength: 45, rating: 4.6, reviewsCount: 52,
+    schedule: [[2, "09:00", "17:00"], [4, "09:00", "17:00"], [5, "09:00", "17:00"]],
   },
   {
-    email: "tamar@demo.ge",
-    name: "თამარ ჩხეიძე",
-    title: "კლინიკური ფსიქოლოგი",
-    gender: "FEMALE",
-    photoUrl: "https://i.pravatar.cc/400?img=44",
+    email: "tamar@demo.ge", name: "თამარ ჩხეიძე", title: "კლინიკური ფსიქოლოგი",
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=44",
     shortIntro: "ტრავმასა და PTSD-სთან მუშაობის სერტიფიცირებული სპეციალისტი.",
-    about:
-      "ვმუშაობ ადამიანებთან, რომლებმაც გადაიტანეს ფსიქოლოგიური ტრავმა. ვიყენებ მტკიცებულებებზე დაფუძნებულ მეთოდებს და ვქმნი უსაფრთხო, კონფიდენციალურ გარემოს გამოჯანმრთელებისთვის.",
-    education: "თბილისის სახელმწიფო სამედიცინო უნივერსიტეტი",
-    specialties: ["trauma", "anxiety", "depression", "sleep"],
-    languages: ["ka"],
-    yearsExperience: 14,
-    sessionPrice: 120,
-    rating: 5.0,
-    reviewsCount: 201,
-    schedule: WEEKDAYS_9_18,
+    about: "ვმუშაობ ადამიანებთან, რომლებმაც გადაიტანეს ფსიქოლოგიური ტრავმა.",
+    myApproach: "EMDR და მტკიცებულებებზე დაფუძნებული მეთოდები.",
+    whoIWorkWith: "ტრავმის, შფოთვისა და დეპრესიის მქონე მოზრდილები.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო სამედიცინო უნივერსიტეტი",
+    specialties: ["trauma", "anxiety", "depression", "sleep"], approaches: ["emdr", "CBT"],
+    languages: ["ka"], yearsExperience: 14, sessionPrice: 120, sessionLength: 60, rating: 5.0, reviewsCount: 201, schedule: WD,
   },
   {
-    email: "nika@demo.ge",
-    name: "ნიკა გელაშვილი",
-    title: "ფსიქოთერაპევტი",
-    gender: "MALE",
-    photoUrl: "https://i.pravatar.cc/400?img=53",
+    email: "nika@demo.ge", name: "ნიკა გელაშვილი", title: "ფსიქოთერაპევტი",
+    gender: "MALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=53",
     shortIntro: "ძილის დარღვევები და ქრონიკული სტრესი — ჩემი სამუშაო სფერო.",
-    about:
-      "ვეხმარები ადამიანებს ძილის პრობლემების, ქრონიკული სტრესისა და შფოთვის მართვაში. ვიყენებ რელაქსაციისა და ცნობიერების (mindfulness) ტექნიკებს.",
-    education: "ილიას სახელმწიფო უნივერსიტეტი, ჯანმრთელობის ფსიქოლოგია",
-    specialties: ["sleep", "stress", "anxiety"],
-    languages: ["ka", "ru"],
-    yearsExperience: 7,
-    sessionPrice: 75,
-    rating: 4.5,
-    reviewsCount: 41,
-    schedule: [
-      [1, "14:00", "21:00"],
-      [2, "14:00", "21:00"],
-      [4, "14:00", "21:00"],
-    ],
+    about: "ვეხმარები ადამიანებს ძილის პრობლემების, ქრონიკული სტრესისა და შფოთვის მართვაში.",
+    myApproach: "მაინდფულნესი და რელაქსაციის ტექნიკები.",
+    whoIWorkWith: "მოზრდილები ძილის პრობლემებითა და ქრონიკული სტრესით.",
+    howSessions: A_HOW, education: "ილიას სახელმწიფო უნივერსიტეტი, ჯანმრთელობის ფსიქოლოგია",
+    specialties: ["sleep", "workStress", "anxiety"], approaches: ["mindfulness", "CBT"],
+    languages: ["ka", "ru"], yearsExperience: 7, sessionPrice: 75, sessionLength: 50, rating: 4.5, reviewsCount: 41, schedule: EVENING,
   },
   {
-    email: "salome@demo.ge",
-    name: "სალომე ჯაფარიძე",
-    title: "ბავშვთა და მოზარდთა ფსიქოლოგი",
-    gender: "FEMALE",
-    photoUrl: "https://i.pravatar.cc/400?img=49",
+    email: "salome@demo.ge", name: "სალომე ჯაფარიძე", title: "მოზარდთა ფსიქოლოგი",
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=49",
     shortIntro: "მოზარდებს ვეხმარები თვითშეფასებისა და ემოციების მართვაში.",
-    about:
-      "სპეციალიზირებული ვარ მოზარდებთან მუშაობაში. ვეხმარები მათ თვითშეფასების ამაღლებაში, ემოციების მართვასა და სოციალური ურთიერთობების გაუმჯობესებაში.",
-    education: "თბილისის სახელმწიფო უნივერსიტეტი, განვითარების ფსიქოლოგია",
-    specialties: ["selfEsteem", "anxiety", "family", "relationship"],
-    languages: ["ka", "en"],
-    yearsExperience: 9,
-    sessionPrice: 85,
-    rating: 4.8,
-    reviewsCount: 97,
-    schedule: WEEKDAYS_9_18,
+    about: "სპეციალიზირებული ვარ მოზარდებთან მუშაობაში.",
+    myApproach: "ჰუმანისტური მიდგომა — თანაგრძნობა და მიღება.",
+    whoIWorkWith: "მოზარდები და ახალგაზრდები თვითშეფასების საკითხებით.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო უნივერსიტეტი, განვითარების ფსიქოლოგია",
+    specialties: ["selfEsteem", "anxiety", "family", "relationship"], approaches: ["humanistic", "ACT"],
+    languages: ["ka", "en"], yearsExperience: 9, sessionPrice: 85, sessionLength: 50, rating: 4.8, reviewsCount: 97, schedule: WD,
   },
   {
-    email: "davit@demo.ge",
-    name: "დავით წერეთელი",
-    title: "ფსიქოლოგი-კონსულტანტი",
-    gender: "MALE",
-    photoUrl: "https://i.pravatar.cc/400?img=68",
+    email: "davit@demo.ge", name: "დავით წერეთელი", title: "ფსიქოლოგი-კონსულტანტი",
+    gender: "MALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=68",
     shortIntro: "დეპრესიისა და მარტოობის გრძნობასთან მუშაობა.",
-    about:
-      "ვეხმარები ადამიანებს, რომლებიც გრძნობენ სევდას, მარტოობასა და მოტივაციის დაკარგვას. ერთად ვიპოვით გზებს ცხოვრების ხელახლა შეყვარებისკენ.",
-    education: "კავკასიის უნივერსიტეტი, ფსიქოლოგია",
-    specialties: ["depression", "selfEsteem", "stress"],
-    languages: ["ka", "en"],
-    yearsExperience: 5,
-    sessionPrice: 65,
-    rating: 4.4,
-    reviewsCount: 33,
-    schedule: [
-      [2, "10:00", "18:00"],
-      [3, "10:00", "18:00"],
-      [4, "10:00", "18:00"],
-    ],
+    about: "ვეხმარები ადამიანებს, რომლებიც გრძნობენ სევდას, მარტოობასა და მოტივაციის დაკარგვას.",
+    myApproach: "CBT — პრაქტიკული ნაბიჯები ყოველდღიური ცვლილებისთვის.",
+    whoIWorkWith: "მოზრდილები დეპრესიული განწყობითა და მარტოობით.",
+    howSessions: A_HOW, education: "კავკასიის უნივერსიტეტი, ფსიქოლოგია",
+    specialties: ["depression", "selfEsteem", "workStress"], approaches: ["CBT", "psychodynamic"],
+    languages: ["ka", "en"], yearsExperience: 5, sessionPrice: 65, sessionLength: 45, rating: 4.4, reviewsCount: 33,
+    schedule: [[2, "10:00", "18:00"], [3, "10:00", "18:00"], [4, "10:00", "18:00"]],
   },
   {
-    email: "elene@demo.ge",
-    name: "ელენე ხარაძე",
-    title: "კლინიკური ფსიქოლოგი",
-    gender: "FEMALE",
-    photoUrl: "https://i.pravatar.cc/400?img=31",
+    email: "elene@demo.ge", name: "ელენე ხარაძე", title: "კლინიკური ფსიქოლოგი",
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=31",
     shortIntro: "შფოთვითი აშლილობებისა და პანიკის შეტევების სპეციალისტი.",
-    about:
-      "10+ წელია ვეხმარები ადამიანებს შფოთვითი აშლილობებისა და პანიკის შეტევების მართვაში. CBT და მიღების ტერაპიის (ACT) კომბინაციით ვაღწევთ მდგრად შედეგებს.",
-    education: "თბილისის სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
-    specialties: ["anxiety", "stress", "depression", "selfEsteem"],
-    languages: ["ka", "en", "ru"],
-    yearsExperience: 11,
-    sessionPrice: 100,
-    rating: 4.9,
-    reviewsCount: 142,
-    schedule: WEEKDAYS_9_18,
+    about: "10+ წელია ვეხმარები ადამიანებს შფოთვითი აშლილობებისა და პანიკის შეტევების მართვაში.",
+    myApproach: "CBT და ACT-ის კომბინაცია მდგრადი შედეგისთვის.",
+    whoIWorkWith: "მოზრდილები შფოთვითა და პანიკური შეტევებით.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
+    specialties: ["anxiety", "panic", "depression", "selfEsteem"], approaches: ["CBT", "ACT"],
+    languages: ["ka", "en", "ru"], yearsExperience: 11, sessionPrice: 100, sessionLength: 50, rating: 4.9, reviewsCount: 142, schedule: WD,
   },
   {
-    // Easy-to-type example psychologist account: doctor@demo.com / demo1234
-    email: "doctor@demo.com",
-    name: "ნატალია ღვინიაშვილი",
-    title: "კლინიკური ფსიქოლოგი",
-    gender: "FEMALE",
-    photoUrl: "https://i.pravatar.cc/400?img=41",
-    shortIntro: "მოგესალმებით — ვეხმარები შფოთვის, სტრესისა და ურთიერთობების საკითხებში.",
-    about:
-      "ეს არის სადემონსტრაციო ფსიქოლოგის ანგარიში. ვმუშაობ მოზრდილებთან შფოთვის, სტრესის, თვითშეფასებისა და ურთიერთობების საკითხებზე. ჩემი მიდგომა თბილი, არაგამკიცხავი და კონფიდენციალურია.",
-    education: "თბილისის სახელმწიფო უნივერსიტეტი, კლინიკური ფსიქოლოგია",
-    specialties: ["anxiety", "stress", "relationship", "selfEsteem"],
-    languages: ["ka", "en"],
-    yearsExperience: 9,
-    sessionPrice: 90,
-    rating: 4.8,
-    reviewsCount: 76,
-    schedule: WEEKDAYS_9_18,
+    email: "keti@demo.ge", name: "ქეთი ლომიძე", title: "ფსიქოთერაპევტი",
+    gender: "FEMALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=32",
+    shortIntro: "დანაკარგთან, სევდასა და პიროვნულ ზრდაზე მუშაობა.",
+    about: "ვეხმარები ადამიანებს დანაკარგისა და ცხოვრებისეული ცვლილებების გადატანაში.",
+    myApproach: "ჰუმანისტურ-ეგზისტენციალური მიდგომა.",
+    whoIWorkWith: "მოზრდილები, რომლებიც გადიან სევდას ან განშორებას.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო უნივერსიტეტი, ფსიქოლოგია",
+    specialties: ["grief", "depression", "growth", "relationship"], approaches: ["humanistic", "psychodynamic"],
+    languages: ["ka", "en"], yearsExperience: 13, sessionPrice: 105, sessionLength: 60, rating: 4.9, reviewsCount: 118, schedule: EVENING,
+  },
+  {
+    email: "sandro@demo.ge", name: "სანდრო ქავთარაძე", title: "ფსიქოლოგი-კონსულტანტი",
+    gender: "MALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=15",
+    shortIntro: "პიროვნული განვითარება, ბალანსი და მაინდფულნესი.",
+    about: "ვეხმარები ადამიანებს იპოვონ ბალანსი და გააცნობიერონ საკუთარი ღირებულებები.",
+    myApproach: "მაინდფულნესზე დაფუძნებული ACT.",
+    whoIWorkWith: "მოზრდილები, რომლებსაც სურთ ზრდა და ცხოვრების ბალანსი.",
+    howSessions: A_HOW, education: "კავკასიის უნივერსიტეტი, ფსიქოლოგია",
+    specialties: ["growth", "workStress", "selfEsteem", "anxiety"], approaches: ["ACT", "mindfulness"],
+    languages: ["ka", "en", "ru"], yearsExperience: 7, sessionPrice: 80, sessionLength: 50, rating: 4.6, reviewsCount: 64,
+    schedule: [[1, "11:00", "19:00"], [2, "11:00", "19:00"], [4, "11:00", "19:00"], [5, "11:00", "17:00"]],
   },
 ];
+
+function toIso(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
 
 async function main() {
   console.log("🌱 Seeding database...");
 
-  // Clean slate (order matters for FKs).
+  await prisma.goalProgress.deleteMany();
+  await prisma.sessionReflection.deleteMany();
   await prisma.review.deleteMany();
   await prisma.videoSession.deleteMany();
   await prisma.booking.deleteMany();
+  await prisma.moodEntry.deleteMany();
+  await prisma.therapyGoal.deleteMany();
   await prisma.questionnaireAnswer.deleteMany();
   await prisma.questionnaire.deleteMany();
   await prisma.availability.deleteMany();
   await prisma.psychologist.deleteMany();
   await prisma.patient.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.therapyApproach.deleteMany();
+
+  await prisma.therapyApproach.createMany({ data: APPROACH_SEED });
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
-  // Demo patient
-  const patientUser = await prisma.user.create({
+  // Plain demo patient
+  await prisma.user.create({
     data: {
-      email: "nino.patient@demo.ge",
-      name: "ნინო მგელაძე",
-      passwordHash,
-      role: "PATIENT",
+      email: "nino.patient@demo.ge", name: "ნინო მგელაძე", passwordHash, role: "PATIENT",
       patient: { create: { avatarUrl: "https://i.pravatar.cc/200?img=24" } },
     },
-    include: { patient: true },
   });
 
-  // Easy-to-type example patient account: patient@demo.com / demo1234
-  // Ships with a completed questionnaire so recommendations look personalized.
-  const exampleStruggles = ["anxiety", "stress", "selfEsteem"];
+  // Example patient — completed questionnaire so recommendations are personalized
+  const struggles = ["anxiety", "workStress", "sleep"];
+  const goals = ["stressReduction", "balance", "confidence"];
   const examplePatient = await prisma.user.create({
     data: {
-      email: "patient@demo.com",
-      name: "დემო მომხმარებელი",
-      passwordHash,
-      role: "PATIENT",
+      email: "patient@demo.com", name: "დემო მომხმარებელი", passwordHash, role: "PATIENT",
       patient: {
         create: {
           avatarUrl: "https://i.pravatar.cc/200?img=15",
           questionnaires: {
             create: {
-              struggles: serialize(exampleStruggles),
-              frequency: "OFTEN",
-              preferredGender: "ANY",
-              preferredLanguage: "ka",
-              ageGroup: "adult",
-              attendedBefore: false,
-              answers: {
-                create: [
-                  { questionKey: "struggles", value: JSON.stringify(exampleStruggles) },
-                  { questionKey: "frequency", value: JSON.stringify("OFTEN") },
-                  { questionKey: "preferredGender", value: JSON.stringify("ANY") },
-                  { questionKey: "preferredLanguage", value: JSON.stringify("ka") },
-                  { questionKey: "ageGroup", value: JSON.stringify("adult") },
-                  { questionKey: "attendedBefore", value: JSON.stringify(false) },
-                ],
-              },
+              struggles: serialize(struggles), severity: "SIGNIFICANT", goals: serialize(goals),
+              preferredGender: "ANY", preferredLanguage: "ka", sessionMode: "BOTH",
+              budget: 120, preferredTime: "evening", ageGroup: "adult", attendedBefore: false,
+              wellbeing: JSON.stringify([
+                { key: "sleep", value: 2 }, { key: "tension", value: 2 }, { key: "interest", value: 1 },
+                { key: "energy", value: 2 }, { key: "focus", value: 1 }, { key: "lonely", value: 1 },
+              ]),
             },
           },
         },
@@ -311,37 +269,25 @@ async function main() {
     },
     include: { patient: true },
   });
+  const examplePatientId = examplePatient.patient!.id;
 
   // Psychologists
-  const createdPsychs = [];
+  const created = [];
   for (const p of PSYCHOLOGISTS) {
     const user = await prisma.user.create({
       data: {
-        email: p.email,
-        name: p.name,
-        passwordHash,
-        role: "PSYCHOLOGIST",
+        email: p.email, name: p.name, passwordHash, role: "PSYCHOLOGIST",
         psychologist: {
           create: {
-            title: p.title,
-            gender: p.gender,
-            photoUrl: p.photoUrl,
-            shortIntro: p.shortIntro,
-            about: p.about,
-            education: p.education,
-            specialties: serialize(p.specialties),
-            languages: serialize(p.languages),
-            yearsExperience: p.yearsExperience,
-            sessionPrice: p.sessionPrice,
-            rating: p.rating,
-            reviewsCount: p.reviewsCount,
-            onlineOnly: true,
-            isProfileComplete: true,
+            title: p.title, gender: p.gender, sessionMode: p.sessionMode, onlineOnly: p.sessionMode === "ONLINE",
+            photoUrl: p.photoUrl, shortIntro: p.shortIntro, about: p.about, myApproach: p.myApproach,
+            whoIWorkWith: p.whoIWorkWith, howSessions: p.howSessions, education: p.education,
+            specialties: serialize(p.specialties), approaches: serialize(p.approaches), languages: serialize(p.languages),
+            yearsExperience: p.yearsExperience, sessionPrice: p.sessionPrice, sessionLength: p.sessionLength,
+            rating: p.rating, reviewsCount: p.reviewsCount, isProfileComplete: true,
             availabilities: {
-              create: p.schedule.map(([dayOfWeek, startTime, endTime]) => ({
-                dayOfWeek,
-                startTime,
-                endTime,
+              create: p.schedule.map(([dayOfWeek, startTime, endTime, breakStart, breakEnd]) => ({
+                dayOfWeek, startTime, endTime, breakStart: breakStart ?? null, breakEnd: breakEnd ?? null,
               })),
             },
           },
@@ -349,50 +295,59 @@ async function main() {
       },
       include: { psychologist: true },
     });
-    createdPsychs.push(user.psychologist!);
+    created.push(user.psychologist!);
   }
 
-  // A couple of sample upcoming bookings so dashboards aren't empty.
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 2);
-  tomorrow.setHours(0, 0, 0, 0);
+  // Example patient: 30 days of mood history (trending upward, some gaps)
+  const base = toIso(new Date());
+  const moodRows: { patientId: string; date: Date; mood: number; label: string }[] = [];
+  const labels: Record<number, string> = { 1: "რთულად ვარ", 2: "ვღელავ", 4: "მშვიდად", 5: "კარგად" };
+  for (let i = 29; i >= 0; i--) {
+    if (i % 5 === 3) continue; // leave gaps
+    const d = new Date(base);
+    d.setDate(base.getDate() - i);
+    const trend = (29 - i) / 29; // 0..1 upward
+    const noise = ((i * 7) % 3) - 1;
+    let mood = Math.round(2 + trend * 2.5 + noise);
+    mood = Math.max(1, Math.min(5, mood === 3 ? 4 : mood));
+    moodRows.push({ patientId: examplePatientId, date: d, mood, label: labels[mood] ?? "მშვიდად" });
+  }
+  await prisma.moodEntry.createMany({ data: moodRows });
 
-  const sampleBookings = [
-    { patientId: patientUser.patient!.id, psychId: createdPsychs[0].id, time: "11:00" },
-    { patientId: examplePatient.patient!.id, psychId: createdPsychs[0].id, time: "12:00" },
+  // Example patient: therapy goals
+  await prisma.therapyGoal.createMany({
+    data: [
+      { patientId: examplePatientId, title: "ნაკლები შფოთვა", category: "lessAnxiety", progress: 40 },
+      { patientId: examplePatientId, title: "უკეთესი ძილი", category: "sleep", progress: 60 },
+      { patientId: examplePatientId, title: "მეტი თავდაჯერებულობა", category: "confidence", progress: 25 },
+    ],
+  });
+
+  // Sample upcoming bookings
+  const soon = toIso(new Date());
+  soon.setDate(soon.getDate() + 2);
+  const bookingsData = [
+    { patientId: examplePatientId, psychId: created[0].id, time: "18:00", len: created[0].sessionLength },
   ];
-
-  for (const [i, b] of sampleBookings.entries()) {
+  for (const [i, b] of bookingsData.entries()) {
     const room = `psyconnect-demo-${Date.now().toString(36)}-${i}`;
+    const [h, m] = b.time.split(":").map(Number);
+    const endMin = h * 60 + m + b.len;
+    const endTime = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
     await prisma.booking.create({
       data: {
-        patientId: b.patientId,
-        psychologistId: b.psychId,
-        date: tomorrow,
-        startTime: b.time,
-        endTime: `${b.time.split(":")[0]}:50`,
-        status: "CONFIRMED",
-        roomName: room,
+        patientId: b.patientId, psychologistId: b.psychId, date: soon, startTime: b.time, endTime,
+        status: "CONFIRMED", roomName: room,
         videoSession: { create: { roomName: room, provider: "jitsi" } },
       },
     });
   }
 
-  console.log(
-    `✅ Seeded: 2 patients, ${createdPsychs.length} psychologists, ${sampleBookings.length} sample bookings.`,
-  );
-  console.log(`   Demo password for all accounts: ${DEMO_PASSWORD}`);
-  console.log(`   Example logins:`);
-  console.log(`     patient  → patient@demo.com / ${DEMO_PASSWORD}`);
-  console.log(`     doctor   → doctor@demo.com  / ${DEMO_PASSWORD}`);
+  console.log(`✅ Seeded: 2 patients, ${created.length} psychologists, ${APPROACH_SEED.length} approaches, mood history + goals.`);
+  console.log(`   Password for all demo accounts: ${DEMO_PASSWORD}`);
+  console.log(`   Example logins → patient@demo.com  ·  doctor@demo.com`);
 }
 
 main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+  .then(async () => { await prisma.$disconnect(); })
+  .catch(async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1); });

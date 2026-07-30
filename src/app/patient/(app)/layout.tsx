@@ -1,11 +1,5 @@
 import { requirePatient } from "@/lib/session";
-import { AppHeader, type NavItem } from "@/components/app-header";
-
-const navItems: NavItem[] = [
-  { href: "/patient/dashboard", label: "მთავარი" },
-  { href: "/patient/psychologists", label: "ფსიქოლოგები" },
-  { href: "/patient/onboarding", label: "კითხვარი" },
-];
+import { PatientShell } from "@/components/patient/patient-shell";
 
 export default async function PatientAppLayout({
   children,
@@ -15,18 +9,14 @@ export default async function PatientAppLayout({
   const { user, patient } = await requirePatient();
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <AppHeader
-        navItems={navItems}
-        homeHref="/patient/dashboard"
-        settingsHref="/patient/settings"
-        user={{
-          name: user.name ?? "პაციენტი",
-          email: user.email ?? "",
-          avatarUrl: patient.avatarUrl,
-        }}
-      />
-      <main className="container py-8">{children}</main>
-    </div>
+    <PatientShell
+      user={{
+        name: user.name ?? "პაციენტი",
+        email: user.email ?? "",
+        avatarUrl: patient.avatarUrl,
+      }}
+    >
+      {children}
+    </PatientShell>
   );
 }

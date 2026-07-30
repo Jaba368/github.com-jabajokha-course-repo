@@ -22,7 +22,15 @@ export async function createBooking(values: unknown) {
 
   const { psychologistId, date, startTime, notes } = parsed.data;
   const appointmentDate = startOfDay(new Date(date));
-  const endTime = addMinutesToTime(startTime, SESSION_DURATION_MINUTES);
+
+  const psych = await prisma.psychologist.findUnique({
+    where: { id: psychologistId },
+    select: { sessionLength: true },
+  });
+  const endTime = addMinutesToTime(
+    startTime,
+    psych?.sessionLength ?? SESSION_DURATION_MINUTES,
+  );
 
   // Prevent double-booking of the same psychologist slot.
   const clash = await prisma.booking.findFirst({
@@ -55,7 +63,8 @@ export async function createBooking(values: unknown) {
     },
   });
 
-  revalidatePath("/patient/dashboard");
+  revalidatePath("/patient/home");
+  revalidatePath("/patient/appointments");
   revalidatePath("/psychologist/dashboard");
   return { ok: true as const, bookingId: booking.id };
 }
@@ -73,7 +82,8 @@ async function updateBookingStatus(
     }
   }
   await prisma.booking.update({ where: { id: bookingId }, data: { status } });
-  revalidatePath("/patient/dashboard");
+  revalidatePath("/patient/home");
+  revalidatePath("/patient/appointments");
   revalidatePath("/psychologist/dashboard");
   return { ok: true as const };
 }

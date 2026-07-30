@@ -25,11 +25,18 @@ export async function updatePsychologistProfile(values: unknown) {
       title: d.title || null,
       shortIntro: d.shortIntro,
       about: d.about,
+      myApproach: d.myApproach || null,
+      whoIWorkWith: d.whoIWorkWith || null,
+      howSessions: d.howSessions || null,
+      introVideoUrl: d.introVideoUrl || null,
       education: d.education || null,
       photoUrl: d.photoUrl || null,
       gender: d.gender,
+      sessionMode: d.sessionMode,
+      onlineOnly: d.sessionMode === "ONLINE",
       specialties: serializeStringArray(d.specialties),
       languages: serializeStringArray(d.languages),
+      approaches: serializeStringArray(d.approaches),
       yearsExperience: d.yearsExperience,
       sessionPrice: d.sessionPrice,
       isProfileComplete: true,
@@ -50,11 +57,12 @@ export async function updateAvailability(values: unknown) {
 
   const enabledDays = parsed.data.days.filter((d) => d.enabled);
 
-  // Replace the full availability set in one transaction.
   await prisma.$transaction([
-    prisma.availability.deleteMany({
-      where: { psychologistId: psychologist.id },
+    prisma.psychologist.update({
+      where: { id: psychologist.id },
+      data: { sessionLength: parsed.data.sessionLength },
     }),
+    prisma.availability.deleteMany({ where: { psychologistId: psychologist.id } }),
     ...enabledDays.map((d) =>
       prisma.availability.create({
         data: {
@@ -62,6 +70,8 @@ export async function updateAvailability(values: unknown) {
           dayOfWeek: d.dayOfWeek,
           startTime: d.startTime,
           endTime: d.endTime,
+          breakStart: d.breakStart || null,
+          breakEnd: d.breakEnd || null,
         },
       }),
     ),
@@ -106,6 +116,6 @@ export async function setBookingStatus(bookingId: string, status: string) {
 
   await prisma.booking.update({ where: { id: bookingId }, data: { status } });
   revalidatePath("/psychologist/dashboard");
-  revalidatePath("/patient/dashboard");
+  revalidatePath("/patient/appointments");
   return { ok: true as const };
 }
