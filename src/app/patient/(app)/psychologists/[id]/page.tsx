@@ -17,6 +17,7 @@ import {
 import { getPsychologistDetail } from "@/lib/data/psychologists";
 import {
   APPROACH_LABELS,
+  CATEGORY_LABELS,
   GENDER_LABELS,
   LANGUAGE_LABELS,
   SESSION_MODE_LABELS,
@@ -66,7 +67,13 @@ export default async function PsychologistProfilePage({
               <h1 className="text-2xl font-bold">{p.user.name}</h1>
               <BadgeCheck className="h-5 w-5 text-primary" />
             </div>
-            {p.title && <p className="text-muted-foreground">{p.title}</p>}
+            <p className="text-muted-foreground">
+              {CATEGORY_LABELS[p.category] ?? "სპეციალისტი"}
+              {p.title ? ` • ${p.title}` : ""}
+            </p>
+            {p.specialization && (
+              <p className="text-sm text-muted-foreground">{p.specialization}</p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
               <RatingStars rating={p.rating} count={p.reviewsCount} size="md" />
               <span className="text-sm text-muted-foreground">
@@ -74,9 +81,12 @@ export default async function PsychologistProfilePage({
               </span>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {p.specialtiesList.map((s) => (
-                <Badge key={s} variant="secondary">
-                  {SPECIALTY_LABELS[s] ?? s}
+              {(p.category === "FITNESS" || p.category === "NUTRITION"
+                ? p.serviceTagsList
+                : p.specialtiesList.map((s) => SPECIALTY_LABELS[s] ?? s)
+              ).map((label) => (
+                <Badge key={label} variant="secondary">
+                  {label}
                 </Badge>
               ))}
             </div>

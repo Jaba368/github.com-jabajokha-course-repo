@@ -12,7 +12,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { PsychologistCardData } from "@/lib/types";
-import { APPROACH_LABELS, SESSION_MODE_LABELS, SPECIALTY_LABELS } from "@/lib/constants";
+import {
+  APPROACH_LABELS,
+  CATEGORY_LABELS,
+  SESSION_MODE_LABELS,
+  SPECIALTY_LABELS,
+} from "@/lib/constants";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,9 +63,10 @@ export function PsychologistCard({
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <h3 className="truncate font-semibold">{data.name}</h3>
-                {data.title && (
-                  <p className="truncate text-sm text-muted-foreground">{data.title}</p>
-                )}
+                <p className="truncate text-sm text-muted-foreground">
+                  {CATEGORY_LABELS[data.category] ?? "სპეციალისტი"}
+                  {data.title ? ` • ${data.title}` : ""}
+                </p>
               </div>
               <button
                 type="button"
@@ -109,22 +115,35 @@ export function PsychologistCard({
           </p>
         )}
 
-        {/* Specialties */}
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {data.specialties.slice(0, 3).map((s) => (
-            <Badge
-              key={s}
-              variant={data.matchedSpecialties.includes(s) ? "default" : "secondary"}
-            >
-              {SPECIALTY_LABELS[s] ?? s}
-            </Badge>
-          ))}
-          {data.approaches.slice(0, 1).map((a) => (
-            <Badge key={a} variant="accent">
-              {APPROACH_LABELS[a]?.split(" (")[0] ?? a}
-            </Badge>
-          ))}
-        </div>
+        {/* Specialties (mental health) or service tags (fitness / nutrition) */}
+        {data.category === "FITNESS" || data.category === "NUTRITION" ? (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {data.specialization && (
+              <Badge variant="accent">{data.specialization}</Badge>
+            )}
+            {data.serviceTags.slice(0, 3).map((t) => (
+              <Badge key={t} variant="secondary">
+                {t}
+              </Badge>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {data.specialties.slice(0, 3).map((s) => (
+              <Badge
+                key={s}
+                variant={data.matchedSpecialties.includes(s) ? "default" : "secondary"}
+              >
+                {SPECIALTY_LABELS[s] ?? s}
+              </Badge>
+            ))}
+            {data.approaches.slice(0, 1).map((a) => (
+              <Badge key={a} variant="accent">
+                {APPROACH_LABELS[a]?.split(" (")[0] ?? a}
+              </Badge>
+            ))}
+          </div>
+        )}
 
         <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarClock className="h-4 w-4" />

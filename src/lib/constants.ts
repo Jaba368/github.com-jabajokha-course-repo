@@ -25,6 +25,31 @@ export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
 };
 
 /**
+ * The four professional categories offered on the platform. Psychologists stay
+ * primary (sortOrder 0) and lead the specialists list.
+ */
+export const SPECIALIST_CATEGORIES = [
+  { key: "PSYCHOLOGIST", label: "ფსიქოლოგი", plural: "ფსიქოლოგები", primary: true },
+  { key: "PSYCHOTHERAPIST", label: "ფსიქოთერაპევტი", plural: "ფსიქოთერაპევტები", primary: false },
+  { key: "FITNESS", label: "ფიტნეს მწვრთნელი", plural: "ფიტნეს მწვრთნელები", primary: false },
+  { key: "NUTRITION", label: "ნუტრიციოლოგი", plural: "ნუტრიციოლოგები", primary: false },
+] as const;
+
+export type CategoryKey = (typeof SPECIALIST_CATEGORIES)[number]["key"];
+
+export const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
+  SPECIALIST_CATEGORIES.map((c) => [c.key, c.label]),
+);
+
+/** Suggested service tags shown per category in the profile editor. */
+export const SERVICE_TAG_SUGGESTIONS: Record<string, string[]> = {
+  PSYCHOLOGIST: ["ონლაინ სესია", "პირველი შეხვედრა უფასო"],
+  PSYCHOTHERAPIST: ["გრძელვადიანი თერაპია", "ონლაინ სესია"],
+  FITNESS: ["ონლაინ ვარჯიში", "ძალისმიერი ვარჯიში", "წონის კლება", "კარდიო", "მოქნილობა"],
+  NUTRITION: ["კვების გეგმა", "წონის მართვა", "სპორტული კვება", "ჯანსაღი კვება"],
+};
+
+/**
  * Unified concern / specialty list. Patients pick these as their concerns
  * (questionnaire step 1) and psychologists list them as specialties, so the
  * compatibility engine can match on shared keys.

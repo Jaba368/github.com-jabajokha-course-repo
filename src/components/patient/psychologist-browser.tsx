@@ -6,6 +6,7 @@ import type { PsychologistCardData } from "@/lib/types";
 import {
   APPROACHES,
   LANGUAGES,
+  SPECIALIST_CATEGORIES,
   SPECIALTIES,
   SPECIALTY_LABELS,
 } from "@/lib/constants";
@@ -28,6 +29,7 @@ const ANY = "any";
 export function PsychologistBrowser({ cards }: { cards: PsychologistCardData[] }) {
   const { favorites, toggle, ready } = useFavorites();
   const [query, setQuery] = React.useState("");
+  const [category, setCategory] = React.useState<string | null>(null);
   const [specialty, setSpecialty] = React.useState<string | null>(null);
   const [approach, setApproach] = React.useState(ANY);
   const [language, setLanguage] = React.useState(ANY);
@@ -39,6 +41,7 @@ export function PsychologistBrowser({ cards }: { cards: PsychologistCardData[] }
   const filtered = React.useMemo(() => {
     return cards.filter((c) => {
       if (onlyFavorites && !favorites.includes(c.id)) return false;
+      if (category && c.category !== category) return false;
       if (specialty && !c.specialties.includes(specialty)) return false;
       if (approach !== ANY && !c.approaches.includes(approach)) return false;
       if (language !== ANY && !c.languages.includes(language)) return false;
@@ -60,12 +63,38 @@ export function PsychologistBrowser({ cards }: { cards: PsychologistCardData[] }
       return true;
     });
   }, [
-    cards, favorites, onlyFavorites, specialty, approach, language,
+    cards, favorites, onlyFavorites, category, specialty, approach, language,
     maxPrice, minExp, highMatch, query,
   ]);
 
   return (
     <div>
+      {/* Category tabs — psychologists stay primary (listed first) */}
+      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
+        <button type="button" onClick={() => setCategory(null)}>
+          <Badge
+            variant={category === null ? "default" : "outline"}
+            className="cursor-pointer whitespace-nowrap px-3 py-1.5"
+          >
+            ყველა
+          </Badge>
+        </button>
+        {SPECIALIST_CATEGORIES.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            onClick={() => setCategory((cur) => (cur === c.key ? null : c.key))}
+          >
+            <Badge
+              variant={category === c.key ? "default" : "outline"}
+              className="cursor-pointer whitespace-nowrap px-3 py-1.5"
+            >
+              {c.plural}
+            </Badge>
+          </button>
+        ))}
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

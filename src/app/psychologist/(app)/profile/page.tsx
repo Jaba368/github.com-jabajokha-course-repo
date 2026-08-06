@@ -86,6 +86,14 @@ export default async function PsychologistProfilePage() {
               education: fresh.education ?? "",
               photoUrl: fresh.photoUrl ?? "",
               gender: (fresh.gender as "MALE" | "FEMALE") ?? "FEMALE",
+              category:
+                (fresh.category as
+                  | "PSYCHOLOGIST"
+                  | "PSYCHOTHERAPIST"
+                  | "FITNESS"
+                  | "NUTRITION") ?? "PSYCHOLOGIST",
+              specialization: fresh.specialization ?? "",
+              serviceTags: parseStringArray(fresh.serviceTags),
               sessionMode: (fresh.sessionMode as "ONLINE" | "OFFLINE" | "BOTH") ?? "ONLINE",
               specialties,
               languages,

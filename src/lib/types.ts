@@ -15,6 +15,9 @@ export type PsychologistCardData = {
   name: string;
   photoUrl: string | null;
   title: string | null;
+  category: string;
+  specialization: string | null;
+  serviceTags: string[];
   shortIntro: string;
   specialties: string[];
   languages: string[];

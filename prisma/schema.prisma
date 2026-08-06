@@ -68,6 +68,12 @@ model Psychologist {
   approaches        String   @default("[]") // therapy approach keys (CBT, ACT…)
   // "MALE" | "FEMALE"
   gender            String
+  // Specialist category: "PSYCHOLOGIST" | "PSYCHOTHERAPIST" | "FITNESS" | "NUTRITION"
+  category          String   @default("PSYCHOLOGIST")
+  // Free-text specialization line (esp. for fitness / nutrition)
+  specialization    String?
+  // JSON string array of short category-specific service tags
+  serviceTags       String   @default("[]")
   // "ONLINE" | "OFFLINE" | "BOTH"
   sessionMode       String   @default("ONLINE")
   yearsExperience   Int      @default(0)
@@ -92,6 +98,16 @@ model TherapyApproach {
   key         String @unique
   nameKa      String
   description String
+}
+
+// Lookup of the four specialist categories offered on the platform.
+// Psychologist.category stores the referenced key.
+model SpecialistCategory {
+  id          String @id @default(cuid())
+  key         String @unique
+  nameKa      String
+  description String
+  sortOrder   Int    @default(0)
 }
 
 model Availability {

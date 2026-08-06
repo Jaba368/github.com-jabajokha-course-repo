@@ -11,7 +11,15 @@ import {
   type PsychologistProfileInput,
 } from "@/lib/validations";
 import { updatePsychologistProfile } from "@/lib/actions/psychologist-actions";
-import { APPROACHES, GENDERS, LANGUAGES, SESSION_MODES, SPECIALTIES } from "@/lib/constants";
+import {
+  APPROACHES,
+  GENDERS,
+  LANGUAGES,
+  SERVICE_TAG_SUGGESTIONS,
+  SESSION_MODES,
+  SPECIALIST_CATEGORIES,
+  SPECIALTIES,
+} from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,6 +51,8 @@ export function ProfileForm({
   });
 
   const photoUrl = watch("photoUrl");
+  const category = watch("category");
+  const tagSuggestions = SERVICE_TAG_SUGGESTIONS[category] ?? [];
 
   async function onSubmit(values: ProfileFormValues) {
     setPending(true);
@@ -66,6 +76,52 @@ export function ProfileForm({
           <Input id="photoUrl" placeholder="https://..." {...register("photoUrl")} />
         </div>
       </div>
+
+      {/* Category */}
+      <div className="space-y-1.5">
+        <Label>კატეგორია</Label>
+        <Controller
+          control={control}
+          name="category"
+          render={({ field }) => (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {SPECIALIST_CATEGORIES.map((c) => (
+                <button
+                  type="button"
+                  key={c.key}
+                  onClick={() => field.onChange(c.key)}
+                  className={cn(
+                    "rounded-xl border py-2.5 text-sm font-medium transition-all",
+                    field.value === c.key
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border hover:border-primary/40",
+                  )}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          )}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="specialization">სპეციალიზაცია (ერთი ხაზი)</Label>
+        <Input
+          id="specialization"
+          placeholder="მაგ. ძალისმიერი ვარჯიში და წონის კლება"
+          {...register("specialization")}
+        />
+      </div>
+
+      {tagSuggestions.length > 0 && (
+        <ChipMultiField
+          control={control}
+          name="serviceTags"
+          label="სერვისები"
+          options={tagSuggestions.map((t) => ({ key: t, label: t }))}
+        />
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
@@ -216,7 +272,7 @@ function ChipMultiField({
   error,
 }: {
   control: ReturnType<typeof useForm<ProfileFormValues>>["control"];
-  name: "specialties" | "languages" | "approaches";
+  name: "specialties" | "languages" | "approaches" | "serviceTags";
   label: string;
   options: readonly { key: string; label: string }[];
   error?: string;

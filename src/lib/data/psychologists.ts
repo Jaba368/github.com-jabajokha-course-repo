@@ -65,6 +65,9 @@ export async function getRecommendedPsychologists(
     name: p.user.name,
     photoUrl: p.photoUrl,
     title: p.title,
+    category: p.category,
+    specialization: p.specialization,
+    serviceTags: parseStringArray(p.serviceTags),
     shortIntro: p.shortIntro,
     specialties: parseStringArray(p.specialties),
     languages: parseStringArray(p.languages),
@@ -104,6 +107,7 @@ export async function getPsychologistDetail(id: string) {
     specialtiesList: parseStringArray(p.specialties),
     languagesList: parseStringArray(p.languages),
     approachesList: parseStringArray(p.approaches),
+    serviceTagsList: parseStringArray(p.serviceTags),
     nextAvailable: computeNextAvailable(p.availabilities, p.sessionLength),
   };
 }

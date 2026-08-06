@@ -28,10 +28,20 @@ const APPROACH_SEED = [
   { key: "mindfulness", nameKa: "მაინდფულნესი", description: "ცნობიერების და დამშვიდების პრაქტიკები." },
 ];
 
+const CATEGORY_SEED = [
+  { key: "PSYCHOLOGIST", nameKa: "ფსიქოლოგი", description: "ფსიქიკური კეთილდღეობა, შფოთვა, სტრესი, თვითშეფასება.", sortOrder: 0 },
+  { key: "PSYCHOTHERAPIST", nameKa: "ფსიქოთერაპევტი", description: "გრძელვადიანი თერაპია და ღრმა ემოციური მუშაობა.", sortOrder: 1 },
+  { key: "FITNESS", nameKa: "ფიტნეს მწვრთნელი", description: "ფიზიკური აქტივობა, ვარჯიში, ენერგია.", sortOrder: 2 },
+  { key: "NUTRITION", nameKa: "ნუტრიციოლოგი", description: "კვება, წონის მართვა, ჯანსაღი ჩვევები.", sortOrder: 3 },
+];
+
 type PsychSeed = {
   email: string;
   name: string;
   title: string;
+  category?: "PSYCHOLOGIST" | "PSYCHOTHERAPIST" | "FITNESS" | "NUTRITION";
+  specialization?: string;
+  serviceTags?: string[];
   gender: "MALE" | "FEMALE";
   sessionMode: "ONLINE" | "OFFLINE" | "BOTH";
   photoUrl: string;
@@ -208,6 +218,149 @@ const PSYCHOLOGISTS: PsychSeed[] = [
     languages: ["ka", "en", "ru"], yearsExperience: 7, sessionPrice: 80, sessionLength: 50, rating: 4.6, reviewsCount: 64,
     schedule: [[1, "11:00", "19:00"], [2, "11:00", "19:00"], [4, "11:00", "19:00"], [5, "11:00", "17:00"]],
   },
+
+  // ---- ფსიქოთერაპევტები (4) ----
+  {
+    email: "irakli.therapy@demo.ge", name: "ირაკლი ნადირაძე", title: "ფსიქოთერაპევტი", category: "PSYCHOTHERAPIST",
+    gender: "MALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=59",
+    shortIntro: "გრძელვადიანი ფსიქოთერაპია დეპრესიასა და ტრავმაზე.",
+    about: "ვმუშაობ ღრმა, გრძელვადიან თერაპიაზე, სადაც ვიკვლევთ განცდების ფესვებს.",
+    myApproach: "ფსიქოდინამიკური და ეგზისტენციალური მიდგომა.", whoIWorkWith: "მოზრდილები ხანგრძლივი ემოციური სირთულეებით.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო უნივერსიტეტი, ფსიქოთერაპია",
+    specialties: ["depression", "trauma", "grief"], approaches: ["psychodynamic", "humanistic"],
+    languages: ["ka", "en"], yearsExperience: 15, sessionPrice: 110, sessionLength: 60, rating: 4.9, reviewsCount: 133, schedule: WD,
+  },
+  {
+    email: "maka.therapy@demo.ge", name: "მაკა კვარაცხელია", title: "ფსიქოთერაპევტი", category: "PSYCHOTHERAPIST",
+    gender: "FEMALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=26",
+    shortIntro: "ურთიერთობები, ტრავმა და თვითშემეცნება.",
+    about: "ვეხმარები ადამიანებს გაიაზრონ საკუთარი თავი და ურთიერთობები.",
+    myApproach: "ინტეგრაციული ფსიქოთერაპია.", whoIWorkWith: "მოზრდილები და წყვილები.",
+    howSessions: A_HOW, education: "ილიას სახელმწიფო უნივერსიტეტი, ფსიქოთერაპია",
+    specialties: ["relationship", "trauma", "selfEsteem"], approaches: ["psychodynamic", "systemic"],
+    languages: ["ka", "ru"], yearsExperience: 12, sessionPrice: 100, sessionLength: 60, rating: 4.8, reviewsCount: 91, schedule: EVENING,
+  },
+  {
+    email: "zura.therapy@demo.ge", name: "ზურაბ გაბუნია", title: "ფსიქოთერაპევტი", category: "PSYCHOTHERAPIST",
+    gender: "MALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=51",
+    shortIntro: "შფოთვა, პანიკა და ემოციური რეგულაცია.",
+    about: "ვმუშაობ შფოთვასთან და პანიკურ შეტევებთან მტკიცებულებებზე დაფუძნებული მეთოდებით.",
+    myApproach: "CBT და სქემა-თერაპია.", whoIWorkWith: "მოზრდილები შფოთვითი აშლილობებით.",
+    howSessions: A_HOW, education: "თბილისის სახელმწიფო სამედიცინო უნივერსიტეტი",
+    specialties: ["anxiety", "panic", "workStress"], approaches: ["CBT", "ACT"],
+    languages: ["ka", "en"], yearsExperience: 10, sessionPrice: 95, sessionLength: 50, rating: 4.7, reviewsCount: 74, schedule: WD,
+  },
+  {
+    email: "lika.therapy@demo.ge", name: "ლიკა თავაძე", title: "ფსიქოთერაპევტი", category: "PSYCHOTHERAPIST",
+    gender: "FEMALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=20",
+    shortIntro: "დანაკარგი, სევდა და ცხოვრებისეული ცვლილებები.",
+    about: "თბილ და უსაფრთხო სივრცეში ვმუშაობ სევდასა და დანაკარგზე.",
+    myApproach: "ჰუმანისტურ-ეგზისტენციალური.", whoIWorkWith: "მოზრდილები ცხოვრებისეული ცვლილებების პერიოდში.",
+    howSessions: A_HOW, education: "კავკასიის უნივერსიტეტი, ფსიქოთერაპია",
+    specialties: ["grief", "depression", "growth"], approaches: ["humanistic", "psychodynamic"],
+    languages: ["ka"], yearsExperience: 9, sessionPrice: 90, sessionLength: 60, rating: 4.8, reviewsCount: 58, schedule: EVENING,
+  },
+
+  // ---- ფიტნეს მწვრთნელები (4) ----
+  {
+    email: "beka.fit@demo.ge", name: "ბექა ჩუბინიძე", title: "ფიტნეს მწვრთნელი", category: "FITNESS",
+    specialization: "ძალისმიერი ვარჯიში და წონის კლება", serviceTags: ["ონლაინ ვარჯიში", "ძალისმიერი ვარჯიში", "წონის კლება"],
+    gender: "MALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=13",
+    shortIntro: "დაგეხმარები ჯანსაღი ჩვევებისა და ფიზიკური ფორმის აშენებაში.",
+    about: "სერტიფიცირებული მწვრთნელი. ვქმნი ინდივიდუალურ სავარჯიშო გეგმებს.",
+    myApproach: "თანდათანობითი, უსაფრთხო პროგრესი.", whoIWorkWith: "დამწყები და საშუალო დონის ადამიანები.",
+    howSessions: "ვარჯიში ტარდება ონლაინ ან დარბაზში, 45–60 წუთი.",
+    education: "საქართველოს ფიზიკური აღზრდის აკადემია",
+    specialties: [], approaches: [], languages: ["ka", "en"],
+    yearsExperience: 6, sessionPrice: 50, sessionLength: 60, rating: 4.7, reviewsCount: 88,
+    schedule: [[1, "08:00", "20:00"], [3, "08:00", "20:00"], [5, "08:00", "18:00"], [6, "10:00", "16:00"]],
+  },
+  {
+    email: "nino.fit@demo.ge", name: "ნინო ლომთაძე", title: "ფიტნეს მწვრთნელი", category: "FITNESS",
+    specialization: "იოგა, მოქნილობა და აღდგენა", serviceTags: ["ონლაინ ვარჯიში", "მოქნილობა", "იოგა"],
+    gender: "FEMALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=48",
+    shortIntro: "იოგა და მოქნილობა სხეულისა და გონების ბალანსისთვის.",
+    about: "ვასწავლი იოგას და ვეხმარები სტრესის შემცირებაში მოძრაობით.",
+    myApproach: "ცნობიერი მოძრაობა და სუნთქვა.", whoIWorkWith: "ყველა დონის მოსურნე.",
+    howSessions: "ონლაინ სესიები 45 წუთი.", education: "იოგას საერთაშორისო სერტიფიკატი (RYT-200)",
+    specialties: [], approaches: [], languages: ["ka", "en"],
+    yearsExperience: 5, sessionPrice: 45, sessionLength: 45, rating: 4.9, reviewsCount: 102,
+    schedule: [[2, "09:00", "19:00"], [4, "09:00", "19:00"], [6, "10:00", "15:00"]],
+  },
+  {
+    email: "temo.fit@demo.ge", name: "თემო ხურცილავა", title: "ფიტნეს მწვრთნელი", category: "FITNESS",
+    specialization: "კარდიო და გამძლეობა", serviceTags: ["კარდიო", "წონის კლება", "ონლაინ ვარჯიში"],
+    gender: "MALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=52",
+    shortIntro: "ენერგია და გამძლეობა ყოველდღიური აქტივობისთვის.",
+    about: "ვეხმარები ადამიანებს გაზარდონ ენერგია და გააუმჯობესონ ფიზიკური მდგომარეობა.",
+    myApproach: "ინტერვალური ვარჯიში, მდგრადი ჩვევები.", whoIWorkWith: "დაკავებული პროფესიონალები.",
+    howSessions: "ონლაინ ან პირისპირ, 45–60 წუთი.", education: "პერსონალური მწვრთნელის სერტიფიკატი",
+    specialties: [], approaches: [], languages: ["ka"],
+    yearsExperience: 8, sessionPrice: 55, sessionLength: 60, rating: 4.6, reviewsCount: 61,
+    schedule: [[1, "07:00", "15:00"], [2, "07:00", "15:00"], [4, "07:00", "15:00"], [5, "07:00", "13:00"]],
+  },
+  {
+    email: "mari.fit@demo.ge", name: "მარი გოგია", title: "ფიტნეს მწვრთნელი", category: "FITNESS",
+    specialization: "მშობიარობის შემდგომი აღდგენა", serviceTags: ["ონლაინ ვარჯიში", "აღდგენა", "მოქნილობა"],
+    gender: "FEMALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=16",
+    shortIntro: "ნაზი, უსაფრთხო ვარჯიში სხეულის აღდგენისთვის.",
+    about: "სპეციალიზდები ქალების აღდგენით ვარჯიშებში.",
+    myApproach: "ინდივიდუალური და თანდათანობითი.", whoIWorkWith: "ქალები აღდგენის პერიოდში.",
+    howSessions: "ონლაინ სესიები 45 წუთი.", education: "ფიზიკური რეაბილიტაციის კურსი",
+    specialties: [], approaches: [], languages: ["ka", "en"],
+    yearsExperience: 4, sessionPrice: 50, sessionLength: 45, rating: 4.8, reviewsCount: 47,
+    schedule: [[2, "10:00", "18:00"], [3, "10:00", "18:00"], [5, "10:00", "16:00"]],
+  },
+
+  // ---- ნუტრიციოლოგები (4) ----
+  {
+    email: "eka.nutri@demo.ge", name: "ეკა ცინცაძე", title: "ნუტრიციოლოგი", category: "NUTRITION",
+    specialization: "წონის მართვა და ჯანსაღი კვება", serviceTags: ["კვების გეგმა", "წონის მართვა", "ჯანსაღი კვება"],
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=25",
+    shortIntro: "ჯანსაღი კვების მდგრადი ჩვევები ულტიმატუმების გარეშე.",
+    about: "ვქმნი ინდივიდუალურ კვების გეგმებს რეალურ ცხოვრებაზე მორგებით.",
+    myApproach: "მდგრადი ცვლილება, დიეტების გარეშე.", whoIWorkWith: "მოზრდილები, ვისაც სურს ჯანსაღი კვება.",
+    howSessions: "კონსულტაცია ონლაინ ან პირისპირ, 45 წუთი.", education: "თბილისის სახელმწიფო სამედიცინო უნივერსიტეტი, დიეტოლოგია",
+    specialties: [], approaches: [], languages: ["ka", "en"],
+    yearsExperience: 9, sessionPrice: 60, sessionLength: 45, rating: 4.8, reviewsCount: 79,
+    schedule: [[1, "10:00", "18:00"], [3, "10:00", "18:00"], [5, "10:00", "16:00"]],
+  },
+  {
+    email: "dato.nutri@demo.ge", name: "დათო კობახიძე", title: "ნუტრიციოლოგი", category: "NUTRITION",
+    specialization: "სპორტული კვება", serviceTags: ["სპორტული კვება", "კვების გეგმა", "წონის მართვა"],
+    gender: "MALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=60",
+    shortIntro: "კვება ვარჯიშისა და მაქსიმალური ენერგიისთვის.",
+    about: "ვეხმარები აქტიურ ადამიანებს კვების ოპტიმიზაციაში.",
+    myApproach: "მეცნიერებაზე დაფუძნებული, პრაქტიკული.", whoIWorkWith: "აქტიური ადამიანები და სპორტსმენები.",
+    howSessions: "ონლაინ კონსულტაცია 45 წუთი.", education: "სპორტული კვების სერტიფიკატი",
+    specialties: [], approaches: [], languages: ["ka", "en", "ru"],
+    yearsExperience: 7, sessionPrice: 65, sessionLength: 45, rating: 4.7, reviewsCount: 54,
+    schedule: [[2, "11:00", "19:00"], [4, "11:00", "19:00"], [6, "11:00", "15:00"]],
+  },
+  {
+    email: "salome.nutri@demo.ge", name: "სალომე ონიანი", title: "ნუტრიციოლოგი", category: "NUTRITION",
+    specialization: "ჯანსაღი ჩვევები და ენერგია", serviceTags: ["ჯანსაღი კვება", "კვების გეგმა"],
+    gender: "FEMALE", sessionMode: "BOTH", photoUrl: "https://i.pravatar.cc/400?img=30",
+    shortIntro: "პატარა ცვლილებები, დიდი შედეგი ენერგიისთვის.",
+    about: "ვეხმარები ადამიანებს ააშენონ ჯანსაღი ურთიერთობა საკვებთან.",
+    myApproach: "ნაბიჯ-ნაბიჯ, დანაშაულის გრძნობის გარეშე.", whoIWorkWith: "დაკავებული ადამიანები.",
+    howSessions: "ონლაინ ან პირისპირ, 45 წუთი.", education: "ნუტრიციოლოგიის მაგისტრი",
+    specialties: [], approaches: [], languages: ["ka"],
+    yearsExperience: 5, sessionPrice: 55, sessionLength: 45, rating: 4.9, reviewsCount: 66,
+    schedule: [[1, "09:00", "17:00"], [2, "09:00", "17:00"], [4, "09:00", "17:00"]],
+  },
+  {
+    email: "giorgi.nutri@demo.ge", name: "გიორგი წიკლაური", title: "ნუტრიციოლოგი", category: "NUTRITION",
+    specialization: "საჭმლის მომნელებელი ჯანმრთელობა", serviceTags: ["კვების გეგმა", "ჯანსაღი კვება"],
+    gender: "MALE", sessionMode: "ONLINE", photoUrl: "https://i.pravatar.cc/400?img=57",
+    shortIntro: "კვება ნაწლავებისა და საერთო კეთილდღეობისთვის.",
+    about: "ვმუშაობ საჭმლის მონელებასა და კვებით ტოლერანტობაზე.",
+    myApproach: "ინდივიდუალური, მტკიცებულებებზე დაფუძნებული.", whoIWorkWith: "მოზრდილები საჭმლის მონელების საკითხებით.",
+    howSessions: "ონლაინ კონსულტაცია 45 წუთი.", education: "კლინიკური ნუტრიციოლოგია",
+    specialties: [], approaches: [], languages: ["ka", "en"],
+    yearsExperience: 8, sessionPrice: 60, sessionLength: 45, rating: 4.6, reviewsCount: 43,
+    schedule: [[2, "10:00", "18:00"], [3, "10:00", "18:00"], [5, "10:00", "16:00"]],
+  },
 ];
 
 function toIso(d: Date) {
@@ -232,7 +385,9 @@ async function main() {
   await prisma.user.deleteMany();
   await prisma.therapyApproach.deleteMany();
 
+  await prisma.specialistCategory.deleteMany();
   await prisma.therapyApproach.createMany({ data: APPROACH_SEED });
+  await prisma.specialistCategory.createMany({ data: CATEGORY_SEED });
 
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
@@ -280,6 +435,8 @@ async function main() {
         psychologist: {
           create: {
             title: p.title, gender: p.gender, sessionMode: p.sessionMode, onlineOnly: p.sessionMode === "ONLINE",
+            category: p.category ?? "PSYCHOLOGIST", specialization: p.specialization ?? null,
+            serviceTags: serialize(p.serviceTags ?? []),
             photoUrl: p.photoUrl, shortIntro: p.shortIntro, about: p.about, myApproach: p.myApproach,
             whoIWorkWith: p.whoIWorkWith, howSessions: p.howSessions, education: p.education,
             specialties: serialize(p.specialties), approaches: serialize(p.approaches), languages: serialize(p.languages),
@@ -343,7 +500,7 @@ async function main() {
     });
   }
 
-  console.log(`✅ Seeded: 2 patients, ${created.length} psychologists, ${APPROACH_SEED.length} approaches, mood history + goals.`);
+  console.log(`✅ Seeded: 2 patients, ${created.length} specialists (${CATEGORY_SEED.length} categories), mood history + goals.`);
   console.log(`   Password for all demo accounts: ${DEMO_PASSWORD}`);
   console.log(`   Example logins → patient@demo.com  ·  doctor@demo.com`);
 }

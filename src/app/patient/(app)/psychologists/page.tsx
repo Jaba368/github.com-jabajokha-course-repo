@@ -15,12 +15,12 @@ export default async function PsychologistsPage() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            ფსიქოლოგები
+            სპეციალისტები
           </h1>
           <p className="mt-1 text-muted-foreground">
             {hasQuestionnaire
-              ? "დალაგებულია თქვენთან შესაბამისობის მიხედვით"
-              : "შეავსეთ კითხვარი შესაბამისობის ქულებისთვის"}
+              ? "ფსიქოლოგები პირველ რიგში — დალაგებულია შესაბამისობის მიხედვით"
+              : "ფსიქოლოგები, ფსიქოთერაპევტები, ფიტნეს მწვრთნელები და ნუტრიციოლოგები"}
           </p>
         </div>
         {!hasQuestionnaire && (

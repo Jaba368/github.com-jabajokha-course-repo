@@ -20,7 +20,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 const NAV: NavItem[] = [
   { href: "/patient/home", label: "მთავარი", icon: Home },
   { href: "/patient/onboarding", label: "კითხვარი", icon: ClipboardList },
-  { href: "/patient/psychologists", label: "ფსიქოლოგები", icon: Users },
+  { href: "/patient/psychologists", label: "სპეციალისტები", icon: Users },
   { href: "/patient/appointments", label: "შეხვედრები", icon: CalendarHeart },
   { href: "/patient/settings", label: "პროფილი", icon: User },
 ];
